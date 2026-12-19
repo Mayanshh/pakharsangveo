@@ -12,6 +12,19 @@ const nextConfig: NextConfig = {
       {
         pathname: '/api/media/file/**',
       },
+      {
+        pathname: '/images/**',
+      },
+    ],
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'pixabay.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'cdn.pixabay.com',
+      },
     ],
   },
   webpack: (webpackConfig) => {
@@ -25,6 +38,29 @@ const nextConfig: NextConfig = {
   },
   turbopack: {
     root: path.resolve(dirname),
+    rules: {
+      '**/globals.css': {
+        loaders: ['@tailwindcss/turbopack'],
+        as: '*.css',
+      },
+    },
+  },
+  async rewrites() {
+    return {
+      afterFiles: [
+        { source: '/', destination: '/src/app' },
+        { source: '/blog/:path*', destination: '/src/app/blog/:path*' },
+        { source: '/case-studies/:path*', destination: '/src/app/case-studies/:path*' },
+        { source: '/learn/:path*', destination: '/src/app/learn/:path*' },
+        { source: '/learn-performance-marketing', destination: '/src/app/learn-performance-marketing' },
+        { source: '/one-on-one-session', destination: '/src/app/one-on-one-session' },
+        { source: '/marketing-calculators', destination: '/src/app/marketing-calculators' },
+        { source: '/about', destination: '/src/app/about' },
+        { source: '/services/:path*', destination: '/src/app/services/:path*' },
+        { source: '/testimonials', destination: '/src/app/testimonials' },
+        { source: '/updates', destination: '/src/app/updates' },
+      ],
+    }
   },
 }
 

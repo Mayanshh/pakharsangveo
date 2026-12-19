@@ -69,6 +69,16 @@ export interface Config {
   collections: {
     users: User;
     media: Media;
+    blogs: Blog;
+    services: Service;
+    products: Product;
+    'case-studies': CaseStudy;
+    'free-resources': FreeResource;
+    testimonials: Testimonial;
+    'industry-updates': IndustryUpdate;
+    faqs: Faq;
+    'one-on-one-sessions': OneOnOneSession;
+    'one-on-one-bookings': OneOnOneBooking;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -78,6 +88,16 @@ export interface Config {
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    blogs: BlogsSelect<false> | BlogsSelect<true>;
+    services: ServicesSelect<false> | ServicesSelect<true>;
+    products: ProductsSelect<false> | ProductsSelect<true>;
+    'case-studies': CaseStudiesSelect<false> | CaseStudiesSelect<true>;
+    'free-resources': FreeResourcesSelect<false> | FreeResourcesSelect<true>;
+    testimonials: TestimonialsSelect<false> | TestimonialsSelect<true>;
+    'industry-updates': IndustryUpdatesSelect<false> | IndustryUpdatesSelect<true>;
+    faqs: FaqsSelect<false> | FaqsSelect<true>;
+    'one-on-one-sessions': OneOnOneSessionsSelect<false> | OneOnOneSessionsSelect<true>;
+    'one-on-one-bookings': OneOnOneBookingsSelect<false> | OneOnOneBookingsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -87,8 +107,12 @@ export interface Config {
     defaultIDType: string;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    'site-settings': SiteSetting;
+  };
+  globalsSelect: {
+    'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+  };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
@@ -118,11 +142,17 @@ export interface UserAuthOperations {
   };
 }
 /**
+ * Manage sign-in accounts. Manager accounts can edit website content but cannot manage users.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
 export interface User {
   id: string;
+  /**
+   * Choose Administrator only when this person also needs to manage user accounts.
+   */
+  role?: ('admin' | 'manager') | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -164,6 +194,461 @@ export interface Media {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "blogs".
+ */
+export interface Blog {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  category: string;
+  date: string;
+  readTime: string;
+  author: string;
+  image: string;
+  content?:
+    | (
+        | {
+            text: string;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'paragraph';
+          }
+        | {
+            text: string;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'heading';
+          }
+        | {
+            text: string;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'quote';
+          }
+        | {
+            items?:
+              | {
+                  text: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'list';
+          }
+      )[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "services".
+ */
+export interface Service {
+  id: string;
+  slug: string;
+  title: string;
+  tagline: string;
+  description: string;
+  subItems?:
+    | {
+        item: string;
+        id?: string | null;
+      }[]
+    | null;
+  heroImage: string;
+  accentColor: string;
+  metrics?:
+    | {
+        label: string;
+        value: string;
+        id?: string | null;
+      }[]
+    | null;
+  deliverables?:
+    | {
+        title: string;
+        description: string;
+        id?: string | null;
+      }[]
+    | null;
+  process?:
+    | {
+        number: string;
+        title: string;
+        description: string;
+        id?: string | null;
+      }[]
+    | null;
+  faqs?:
+    | {
+        question: string;
+        answer: string;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "products".
+ */
+export interface Product {
+  id: string;
+  slug: string;
+  category: 'Guides' | 'Playbooks' | 'Templates' | 'Courses' | 'Mentorship';
+  badge?: string | null;
+  featured?: boolean | null;
+  title: string;
+  subtitle: string;
+  summary: string;
+  price: string;
+  originalPrice?: string | null;
+  billingNote: string;
+  deliveryFormat: string;
+  level: 'All Levels' | 'Intermediate' | 'Advanced' | '1:1 Tailored';
+  durationOrSize: string;
+  lastUpdated: string;
+  heroImage: string;
+  checkoutUrl: string;
+  secondaryCta?: {
+    label?: string | null;
+    href?: string | null;
+  };
+  highlights?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  outcomes?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  deliverables?:
+    | {
+        title: string;
+        detail: string;
+        id?: string | null;
+      }[]
+    | null;
+  curriculum?:
+    | {
+        number: string;
+        title: string;
+        durationOrScope: string;
+        description: string;
+        topics?:
+          | {
+              text: string;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  previews?:
+    | {
+        src: string;
+        alt: string;
+        caption: string;
+        id?: string | null;
+      }[]
+    | null;
+  testimonial?: {
+    quote?: string | null;
+    author?: string | null;
+    role?: string | null;
+  };
+  faqs?:
+    | {
+        question: string;
+        answer: string;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "case-studies".
+ */
+export interface CaseStudy {
+  id: string;
+  slug: string;
+  template: number;
+  title: string;
+  client: string;
+  category: string;
+  year: string;
+  timeline: string;
+  tagline: string;
+  summary: string;
+  challenge: string;
+  solution: string;
+  heroImage: string;
+  heroVideo?: string | null;
+  accentColor?: string | null;
+  metrics?:
+    | {
+        label: string;
+        value: string;
+        id?: string | null;
+      }[]
+    | null;
+  deliverables?:
+    | {
+        title: string;
+        description: string;
+        id?: string | null;
+      }[]
+    | null;
+  process?:
+    | {
+        number: string;
+        title: string;
+        description: string;
+        id?: string | null;
+      }[]
+    | null;
+  gallery?:
+    | {
+        src: string;
+        alt: string;
+        caption?: string | null;
+        type?: ('image' | 'video') | null;
+        id?: string | null;
+      }[]
+    | null;
+  quote?: {
+    text?: string | null;
+    author?: string | null;
+    role?: string | null;
+  };
+  faqs?:
+    | {
+        question: string;
+        answer: string;
+        id?: string | null;
+      }[]
+    | null;
+  cta: {
+    heading: string;
+    description: string;
+    buttonText: string;
+    href: string;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "free-resources".
+ */
+export interface FreeResource {
+  id: string;
+  slug: string;
+  category: 'Guides' | 'Templates' | 'Starter Kits' | 'Checklists';
+  badge?: string | null;
+  featured?: boolean | null;
+  title: string;
+  subtitle: string;
+  summary: string;
+  accessLabel: string;
+  accessNote: string;
+  deliveryFormat: string;
+  level: 'All Levels' | 'Beginner' | 'Intermediate' | 'Advanced';
+  durationOrSize: string;
+  lastUpdated: string;
+  heroImage: string;
+  resourceUrl: string;
+  secondaryCta?: {
+    label?: string | null;
+    href?: string | null;
+  };
+  highlights?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  outcomes?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  deliverables?:
+    | {
+        title: string;
+        detail: string;
+        id?: string | null;
+      }[]
+    | null;
+  sections?:
+    | {
+        number: string;
+        title: string;
+        durationOrScope: string;
+        description: string;
+        topics?:
+          | {
+              text: string;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  previews?:
+    | {
+        src: string;
+        alt: string;
+        caption: string;
+        id?: string | null;
+      }[]
+    | null;
+  faqs?:
+    | {
+        question: string;
+        answer: string;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "testimonials".
+ */
+export interface Testimonial {
+  id: string;
+  testimonialId: string;
+  track: 'growth' | 'mentorship';
+  name: string;
+  role: string;
+  company: string;
+  location: string;
+  avatar: string;
+  showcaseImage: string;
+  metricValue: string;
+  metricLabel: string;
+  quote: string;
+  outcomeSummary: string;
+  tag: string;
+  timeframe: string;
+  featured?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "industry-updates".
+ */
+export interface IndustryUpdate {
+  id: string;
+  updateId: string;
+  slug: string;
+  date: string;
+  category: 'Frontend & Motion' | 'AI & Tooling' | 'Systems & Cloud' | 'Design & Culture';
+  source: string;
+  readTime: string;
+  title: string;
+  headlineNote: string;
+  excerpt: string;
+  details?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  keyTakeaways?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  media: {
+    type: 'image' | 'video';
+    src: string;
+    poster?: string | null;
+    alt: string;
+    caption: string;
+  };
+  externalUrl?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "faqs".
+ */
+export interface Faq {
+  id: string;
+  question: string;
+  answer: string;
+  order: number;
+  active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "one-on-one-sessions".
+ */
+export interface OneOnOneSession {
+  id: string;
+  slug: string;
+  title: string;
+  eyebrow?: string | null;
+  description: string;
+  priceInRupees: number;
+  durationMinutes: number;
+  bestFor: string;
+  popular?: boolean | null;
+  active?: boolean | null;
+  sortOrder?: number | null;
+  includes?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Cal.com event URL for this session. The visitor is sent here after payment is verified.
+   */
+  calendarUrl?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Payment-confirmed 1:1 session bookings. Calendar times are booked in Cal.com.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "one-on-one-bookings".
+ */
+export interface OneOnOneBooking {
+  id: string;
+  sessionSlug: string;
+  sessionTitle: string;
+  priceInRupees: number;
+  durationMinutes: number;
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  calendarUrl?: string | null;
+  status: 'paid' | 'scheduled' | 'cancelled';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -193,6 +678,46 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'media';
         value: string | Media;
+      } | null)
+    | ({
+        relationTo: 'blogs';
+        value: string | Blog;
+      } | null)
+    | ({
+        relationTo: 'services';
+        value: string | Service;
+      } | null)
+    | ({
+        relationTo: 'products';
+        value: string | Product;
+      } | null)
+    | ({
+        relationTo: 'case-studies';
+        value: string | CaseStudy;
+      } | null)
+    | ({
+        relationTo: 'free-resources';
+        value: string | FreeResource;
+      } | null)
+    | ({
+        relationTo: 'testimonials';
+        value: string | Testimonial;
+      } | null)
+    | ({
+        relationTo: 'industry-updates';
+        value: string | IndustryUpdate;
+      } | null)
+    | ({
+        relationTo: 'faqs';
+        value: string | Faq;
+      } | null)
+    | ({
+        relationTo: 'one-on-one-sessions';
+        value: string | OneOnOneSession;
+      } | null)
+    | ({
+        relationTo: 'one-on-one-bookings';
+        value: string | OneOnOneBooking;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -241,6 +766,7 @@ export interface PayloadMigration {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  role?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -276,6 +802,462 @@ export interface MediaSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "blogs_select".
+ */
+export interface BlogsSelect<T extends boolean = true> {
+  slug?: T;
+  title?: T;
+  excerpt?: T;
+  category?: T;
+  date?: T;
+  readTime?: T;
+  author?: T;
+  image?: T;
+  content?:
+    | T
+    | {
+        paragraph?:
+          | T
+          | {
+              text?: T;
+              id?: T;
+              blockName?: T;
+            };
+        heading?:
+          | T
+          | {
+              text?: T;
+              id?: T;
+              blockName?: T;
+            };
+        quote?:
+          | T
+          | {
+              text?: T;
+              id?: T;
+              blockName?: T;
+            };
+        list?:
+          | T
+          | {
+              items?:
+                | T
+                | {
+                    text?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "services_select".
+ */
+export interface ServicesSelect<T extends boolean = true> {
+  slug?: T;
+  title?: T;
+  tagline?: T;
+  description?: T;
+  subItems?:
+    | T
+    | {
+        item?: T;
+        id?: T;
+      };
+  heroImage?: T;
+  accentColor?: T;
+  metrics?:
+    | T
+    | {
+        label?: T;
+        value?: T;
+        id?: T;
+      };
+  deliverables?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        id?: T;
+      };
+  process?:
+    | T
+    | {
+        number?: T;
+        title?: T;
+        description?: T;
+        id?: T;
+      };
+  faqs?:
+    | T
+    | {
+        question?: T;
+        answer?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "products_select".
+ */
+export interface ProductsSelect<T extends boolean = true> {
+  slug?: T;
+  category?: T;
+  badge?: T;
+  featured?: T;
+  title?: T;
+  subtitle?: T;
+  summary?: T;
+  price?: T;
+  originalPrice?: T;
+  billingNote?: T;
+  deliveryFormat?: T;
+  level?: T;
+  durationOrSize?: T;
+  lastUpdated?: T;
+  heroImage?: T;
+  checkoutUrl?: T;
+  secondaryCta?:
+    | T
+    | {
+        label?: T;
+        href?: T;
+      };
+  highlights?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  outcomes?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  deliverables?:
+    | T
+    | {
+        title?: T;
+        detail?: T;
+        id?: T;
+      };
+  curriculum?:
+    | T
+    | {
+        number?: T;
+        title?: T;
+        durationOrScope?: T;
+        description?: T;
+        topics?:
+          | T
+          | {
+              text?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  previews?:
+    | T
+    | {
+        src?: T;
+        alt?: T;
+        caption?: T;
+        id?: T;
+      };
+  testimonial?:
+    | T
+    | {
+        quote?: T;
+        author?: T;
+        role?: T;
+      };
+  faqs?:
+    | T
+    | {
+        question?: T;
+        answer?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "case-studies_select".
+ */
+export interface CaseStudiesSelect<T extends boolean = true> {
+  slug?: T;
+  template?: T;
+  title?: T;
+  client?: T;
+  category?: T;
+  year?: T;
+  timeline?: T;
+  tagline?: T;
+  summary?: T;
+  challenge?: T;
+  solution?: T;
+  heroImage?: T;
+  heroVideo?: T;
+  accentColor?: T;
+  metrics?:
+    | T
+    | {
+        label?: T;
+        value?: T;
+        id?: T;
+      };
+  deliverables?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        id?: T;
+      };
+  process?:
+    | T
+    | {
+        number?: T;
+        title?: T;
+        description?: T;
+        id?: T;
+      };
+  gallery?:
+    | T
+    | {
+        src?: T;
+        alt?: T;
+        caption?: T;
+        type?: T;
+        id?: T;
+      };
+  quote?:
+    | T
+    | {
+        text?: T;
+        author?: T;
+        role?: T;
+      };
+  faqs?:
+    | T
+    | {
+        question?: T;
+        answer?: T;
+        id?: T;
+      };
+  cta?:
+    | T
+    | {
+        heading?: T;
+        description?: T;
+        buttonText?: T;
+        href?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "free-resources_select".
+ */
+export interface FreeResourcesSelect<T extends boolean = true> {
+  slug?: T;
+  category?: T;
+  badge?: T;
+  featured?: T;
+  title?: T;
+  subtitle?: T;
+  summary?: T;
+  accessLabel?: T;
+  accessNote?: T;
+  deliveryFormat?: T;
+  level?: T;
+  durationOrSize?: T;
+  lastUpdated?: T;
+  heroImage?: T;
+  resourceUrl?: T;
+  secondaryCta?:
+    | T
+    | {
+        label?: T;
+        href?: T;
+      };
+  highlights?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  outcomes?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  deliverables?:
+    | T
+    | {
+        title?: T;
+        detail?: T;
+        id?: T;
+      };
+  sections?:
+    | T
+    | {
+        number?: T;
+        title?: T;
+        durationOrScope?: T;
+        description?: T;
+        topics?:
+          | T
+          | {
+              text?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  previews?:
+    | T
+    | {
+        src?: T;
+        alt?: T;
+        caption?: T;
+        id?: T;
+      };
+  faqs?:
+    | T
+    | {
+        question?: T;
+        answer?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "testimonials_select".
+ */
+export interface TestimonialsSelect<T extends boolean = true> {
+  testimonialId?: T;
+  track?: T;
+  name?: T;
+  role?: T;
+  company?: T;
+  location?: T;
+  avatar?: T;
+  showcaseImage?: T;
+  metricValue?: T;
+  metricLabel?: T;
+  quote?: T;
+  outcomeSummary?: T;
+  tag?: T;
+  timeframe?: T;
+  featured?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "industry-updates_select".
+ */
+export interface IndustryUpdatesSelect<T extends boolean = true> {
+  updateId?: T;
+  slug?: T;
+  date?: T;
+  category?: T;
+  source?: T;
+  readTime?: T;
+  title?: T;
+  headlineNote?: T;
+  excerpt?: T;
+  details?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  keyTakeaways?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  media?:
+    | T
+    | {
+        type?: T;
+        src?: T;
+        poster?: T;
+        alt?: T;
+        caption?: T;
+      };
+  externalUrl?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "faqs_select".
+ */
+export interface FaqsSelect<T extends boolean = true> {
+  question?: T;
+  answer?: T;
+  order?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "one-on-one-sessions_select".
+ */
+export interface OneOnOneSessionsSelect<T extends boolean = true> {
+  slug?: T;
+  title?: T;
+  eyebrow?: T;
+  description?: T;
+  priceInRupees?: T;
+  durationMinutes?: T;
+  bestFor?: T;
+  popular?: T;
+  active?: T;
+  sortOrder?: T;
+  includes?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  calendarUrl?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "one-on-one-bookings_select".
+ */
+export interface OneOnOneBookingsSelect<T extends boolean = true> {
+  sessionSlug?: T;
+  sessionTitle?: T;
+  priceInRupees?: T;
+  durationMinutes?: T;
+  razorpayOrderId?: T;
+  razorpayPaymentId?: T;
+  calendarUrl?: T;
+  status?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -316,6 +1298,733 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings".
+ */
+export interface SiteSetting {
+  id: string;
+  navigation?: {
+    /**
+     * Drag items to change their order. Leave this list empty to use the built-in menu.
+     */
+    items?:
+      | {
+          label: string;
+          href: string;
+          enabled?: boolean | null;
+          subItems?:
+            | {
+                label: string;
+                href: string;
+                id?: string | null;
+              }[]
+            | null;
+          featured?:
+            | {
+                title: string;
+                /**
+                 * Public image URL or uploaded media URL.
+                 */
+                image?: string | null;
+                href: string;
+                id?: string | null;
+              }[]
+            | null;
+          id?: string | null;
+        }[]
+      | null;
+    contactLabel?: string | null;
+    contactHref?: string | null;
+  };
+  /**
+   * Reorder these rows to change section order. Turn off Enabled to hide a section. If empty, the current default order is used.
+   */
+  homepageSections?:
+    | {
+        section:
+          | 'hero'
+          | 'portraitHero'
+          | 'floatingVideo'
+          | 'about'
+          | 'learning'
+          | 'services'
+          | 'marquee'
+          | 'updates'
+          | 'results'
+          | 'faqs';
+        enabled?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Update the existing floating items without changing their layout or animation.
+   */
+  floatingMedia?:
+    | {
+        item: 'float-1' | 'float-2' | 'float-3' | 'float-4' | 'float-5';
+        enabled?: boolean | null;
+        text?: string | null;
+        /**
+         * Public MP4/WebM URL or uploaded media URL.
+         */
+        videoUrl?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  homepageHero?: {
+    brandName?: string | null;
+    headlineStart?: string | null;
+    headlineAfterVideo?: string | null;
+    ownershipPercent?: string | null;
+    headlineAfterMetric?: string | null;
+    headlineEnd?: string | null;
+    firstVideo?: string | null;
+    secondVideo?: string | null;
+    introEmphasis?: string | null;
+    introBetween?: string | null;
+    revenueClaim?: string | null;
+    introAfterRevenue?: string | null;
+    adSpendClaim?: string | null;
+    introEnd?: string | null;
+    bottomVideo?: string | null;
+    floatingVideoTitle?: string | null;
+    floatingVideoPoster?: string | null;
+    firstStat?: string | null;
+    secondStat?: string | null;
+    email?: string | null;
+    phone?: string | null;
+  };
+  portraitHero?: {
+    portraitImage?: string | null;
+    headlineStart?: string | null;
+    ownershipPercent?: string | null;
+    headlineEnd?: string | null;
+    description?: string | null;
+    email?: string | null;
+    ctaLabel?: string | null;
+    /**
+     * Where the portrait hero button should take visitors.
+     */
+    ctaHref?: string | null;
+    clientLogos?:
+      | {
+          name: string;
+          /**
+           * Optional public logo image URL. Leave blank to display the client name as text.
+           */
+          logoUrl?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  about?: {
+    introSegments?:
+      | {
+          text: string;
+          highlighted?: boolean | null;
+          id?: string | null;
+        }[]
+      | null;
+    buttonLabel?: string | null;
+    buttonHref?: string | null;
+    workHeading?: string | null;
+    workDescription?: string | null;
+    workLinkLabel?: string | null;
+  };
+  aboutPage?: {
+    eyebrow?: string | null;
+    title?: string | null;
+    lead?: string | null;
+    storyHeading?: string | null;
+    story?: string | null;
+    pointOfViewHeading?: string | null;
+    pointOfView?: string | null;
+    principles?:
+      | {
+          title: string;
+          description: string;
+          id?: string | null;
+        }[]
+      | null;
+    stats?:
+      | {
+          value: string;
+          label: string;
+          id?: string | null;
+        }[]
+      | null;
+    portraitImage?: string | null;
+    ctaLabel?: string | null;
+    ctaHref?: string | null;
+  };
+  booking?: {
+    /**
+     * Cal.com event URL for brand-service discovery calls.
+     */
+    brandCallUrl?: string | null;
+  };
+  pageCopy?: {
+    homepage?: {
+      updatesHeading?: string | null;
+      updatesLinkLabel?: string | null;
+      updatesLinkHref?: string | null;
+      readUpdateLabel?: string | null;
+      resultsButtonLabel?: string | null;
+      resultsButtonHref?: string | null;
+    };
+    services?: {
+      heading?: string | null;
+      moreInfoLabel?: string | null;
+    };
+    blogIndex?: {
+      homeLinkLabel?: string | null;
+      heading?: string | null;
+      description?: string | null;
+      filterLabel?: string | null;
+      allCategoryLabel?: string | null;
+      emptyMessage?: string | null;
+      readArticleLabel?: string | null;
+    };
+    caseStudiesIndex?: {
+      backLinkLabel?: string | null;
+      heading?: string | null;
+      description?: string | null;
+      cardLinkLabel?: string | null;
+    };
+    productsIndex?: {
+      heading?: string | null;
+      description?: string | null;
+      backLinkLabel?: string | null;
+      allCategoryLabel?: string | null;
+      allProductsLabel?: string | null;
+      featuredCtaLabel?: string | null;
+      detailsCtaLabel?: string | null;
+      bannerEyebrow?: string | null;
+      bannerHeading?: string | null;
+      bannerDescription?: string | null;
+      bannerButtonLabel?: string | null;
+      bannerButtonHref?: string | null;
+    };
+    freeResourcesIndex?: {
+      eyebrow?: string | null;
+      heading?: string | null;
+      description?: string | null;
+      backLinkLabel?: string | null;
+      paidResourcesLinkLabel?: string | null;
+      allCategoryLabel?: string | null;
+      featuredCtaLabel?: string | null;
+      detailsCtaLabel?: string | null;
+      browseButtonLabel?: string | null;
+      bannerEyebrow?: string | null;
+      bannerHeading?: string | null;
+      bannerDescription?: string | null;
+      bannerButtonLabel?: string | null;
+      bannerButtonHref?: string | null;
+    };
+    testimonials?: {
+      backLinkLabel?: string | null;
+      heading?: string | null;
+      growthDescription?: string | null;
+      mentorshipDescription?: string | null;
+      growthLabel?: string | null;
+      mentorshipLabel?: string | null;
+      growthCtaEyebrow?: string | null;
+      mentorshipCtaEyebrow?: string | null;
+      growthCtaHeading?: string | null;
+      mentorshipCtaHeading?: string | null;
+      growthCtaButton?: string | null;
+      mentorshipCtaButton?: string | null;
+      growthCtaHref?: string | null;
+      mentorshipCtaHref?: string | null;
+      allTagLabel?: string | null;
+      showScopeLabel?: string | null;
+      hideScopeLabel?: string | null;
+    };
+    updates?: {
+      eyebrow?: string | null;
+      heading?: string | null;
+      description?: string | null;
+      filterLabel?: string | null;
+      allCategoryLabel?: string | null;
+      navigationHomeLabel?: string | null;
+      freeResourcesLabel?: string | null;
+      learnLabel?: string | null;
+      playVideoLabel?: string | null;
+      pauseVideoLabel?: string | null;
+      mutedVideoLabel?: string | null;
+      soundVideoLabel?: string | null;
+      videoBriefLabel?: string | null;
+      visualNoteLabel?: string | null;
+      singleDispatchLabel?: string | null;
+      multipleDispatchesLabel?: string | null;
+      editionLabel?: string | null;
+      readDetailsLabel?: string | null;
+      hideDetailsLabel?: string | null;
+      relatedResourceLabel?: string | null;
+    };
+    details?: {
+      backToServicesLabel?: string | null;
+      backToCaseStudiesLabel?: string | null;
+      backToResourcesLabel?: string | null;
+      backToProductsLabel?: string | null;
+      backToJournalLabel?: string | null;
+      blogAuthorLabel?: string | null;
+      blogPublishedLabel?: string | null;
+      blogReadingTimeLabel?: string | null;
+      blogRelatedHeading?: string | null;
+      blogCtaHeading?: string | null;
+      blogCtaDescription?: string | null;
+      blogCtaButtonLabel?: string | null;
+      blogCtaButtonHref?: string | null;
+      productIncludedHeading?: string | null;
+      productCheckoutMentorshipLabel?: string | null;
+      productCheckoutCourseLabel?: string | null;
+      productCheckoutLabel?: string | null;
+      resourceIncludedHeading?: string | null;
+      freeResourceActionLabel?: string | null;
+      openAccessLabel?: string | null;
+      paidResourcesLinkLabel?: string | null;
+      productRelatedHeading?: string | null;
+      resourceRelatedHeading?: string | null;
+      exploreLinkLabel?: string | null;
+      browseAllResourcesLabel?: string | null;
+      servicesRelatedHeading?: string | null;
+    };
+  };
+  marqueeText?: string | null;
+  resultsHeading?: string | null;
+  seo?: {
+    siteTitle?: string | null;
+    siteDescription?: string | null;
+    /**
+     * Public image URL or uploaded media URL used for social sharing.
+     */
+    socialImage?: string | null;
+    /**
+     * Optional overrides for individual page types. Leave blank to use the page content or site defaults.
+     */
+    pages?:
+      | {
+          page:
+            | 'home'
+            | 'blogIndex'
+            | 'blogDetail'
+            | 'caseStudies'
+            | 'caseStudyDetail'
+            | 'serviceDetail'
+            | 'products'
+            | 'learnLanding'
+            | 'about'
+            | 'oneOnOneSessions'
+            | 'productDetail'
+            | 'freeResources'
+            | 'freeResourceDetail'
+            | 'testimonials'
+            | 'updates';
+          title?: string | null;
+          description?: string | null;
+          socialImage?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  faqSection?: {
+    heading?: string | null;
+    description?: string | null;
+  };
+  footer?: {
+    introPrefix?: string | null;
+    introMiddle?: string | null;
+    displayHeading?: string | null;
+    email?: string | null;
+    phone?: string | null;
+    address?: string | null;
+    ctaLabel?: string | null;
+    ctaHref?: string | null;
+    buttonLabel?: string | null;
+    buttonHref?: string | null;
+    brandMarkText?: string | null;
+    brandLogoUrl?: string | null;
+    legalMeta?: string | null;
+    serviceLinks?:
+      | {
+          label: string;
+          href: string;
+          id?: string | null;
+        }[]
+      | null;
+    columns?:
+      | {
+          links?:
+            | {
+                label: string;
+                href: string;
+                id?: string | null;
+              }[]
+            | null;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings_select".
+ */
+export interface SiteSettingsSelect<T extends boolean = true> {
+  navigation?:
+    | T
+    | {
+        items?:
+          | T
+          | {
+              label?: T;
+              href?: T;
+              enabled?: T;
+              subItems?:
+                | T
+                | {
+                    label?: T;
+                    href?: T;
+                    id?: T;
+                  };
+              featured?:
+                | T
+                | {
+                    title?: T;
+                    image?: T;
+                    href?: T;
+                    id?: T;
+                  };
+              id?: T;
+            };
+        contactLabel?: T;
+        contactHref?: T;
+      };
+  homepageSections?:
+    | T
+    | {
+        section?: T;
+        enabled?: T;
+        id?: T;
+      };
+  floatingMedia?:
+    | T
+    | {
+        item?: T;
+        enabled?: T;
+        text?: T;
+        videoUrl?: T;
+        id?: T;
+      };
+  homepageHero?:
+    | T
+    | {
+        brandName?: T;
+        headlineStart?: T;
+        headlineAfterVideo?: T;
+        ownershipPercent?: T;
+        headlineAfterMetric?: T;
+        headlineEnd?: T;
+        firstVideo?: T;
+        secondVideo?: T;
+        introEmphasis?: T;
+        introBetween?: T;
+        revenueClaim?: T;
+        introAfterRevenue?: T;
+        adSpendClaim?: T;
+        introEnd?: T;
+        bottomVideo?: T;
+        floatingVideoTitle?: T;
+        floatingVideoPoster?: T;
+        firstStat?: T;
+        secondStat?: T;
+        email?: T;
+        phone?: T;
+      };
+  portraitHero?:
+    | T
+    | {
+        portraitImage?: T;
+        headlineStart?: T;
+        ownershipPercent?: T;
+        headlineEnd?: T;
+        description?: T;
+        email?: T;
+        ctaLabel?: T;
+        ctaHref?: T;
+        clientLogos?:
+          | T
+          | {
+              name?: T;
+              logoUrl?: T;
+              id?: T;
+            };
+      };
+  about?:
+    | T
+    | {
+        introSegments?:
+          | T
+          | {
+              text?: T;
+              highlighted?: T;
+              id?: T;
+            };
+        buttonLabel?: T;
+        buttonHref?: T;
+        workHeading?: T;
+        workDescription?: T;
+        workLinkLabel?: T;
+      };
+  aboutPage?:
+    | T
+    | {
+        eyebrow?: T;
+        title?: T;
+        lead?: T;
+        storyHeading?: T;
+        story?: T;
+        pointOfViewHeading?: T;
+        pointOfView?: T;
+        principles?:
+          | T
+          | {
+              title?: T;
+              description?: T;
+              id?: T;
+            };
+        stats?:
+          | T
+          | {
+              value?: T;
+              label?: T;
+              id?: T;
+            };
+        portraitImage?: T;
+        ctaLabel?: T;
+        ctaHref?: T;
+      };
+  booking?:
+    | T
+    | {
+        brandCallUrl?: T;
+      };
+  pageCopy?:
+    | T
+    | {
+        homepage?:
+          | T
+          | {
+              updatesHeading?: T;
+              updatesLinkLabel?: T;
+              updatesLinkHref?: T;
+              readUpdateLabel?: T;
+              resultsButtonLabel?: T;
+              resultsButtonHref?: T;
+            };
+        services?:
+          | T
+          | {
+              heading?: T;
+              moreInfoLabel?: T;
+            };
+        blogIndex?:
+          | T
+          | {
+              homeLinkLabel?: T;
+              heading?: T;
+              description?: T;
+              filterLabel?: T;
+              allCategoryLabel?: T;
+              emptyMessage?: T;
+              readArticleLabel?: T;
+            };
+        caseStudiesIndex?:
+          | T
+          | {
+              backLinkLabel?: T;
+              heading?: T;
+              description?: T;
+              cardLinkLabel?: T;
+            };
+        productsIndex?:
+          | T
+          | {
+              heading?: T;
+              description?: T;
+              backLinkLabel?: T;
+              allCategoryLabel?: T;
+              allProductsLabel?: T;
+              featuredCtaLabel?: T;
+              detailsCtaLabel?: T;
+              bannerEyebrow?: T;
+              bannerHeading?: T;
+              bannerDescription?: T;
+              bannerButtonLabel?: T;
+              bannerButtonHref?: T;
+            };
+        freeResourcesIndex?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              description?: T;
+              backLinkLabel?: T;
+              paidResourcesLinkLabel?: T;
+              allCategoryLabel?: T;
+              featuredCtaLabel?: T;
+              detailsCtaLabel?: T;
+              browseButtonLabel?: T;
+              bannerEyebrow?: T;
+              bannerHeading?: T;
+              bannerDescription?: T;
+              bannerButtonLabel?: T;
+              bannerButtonHref?: T;
+            };
+        testimonials?:
+          | T
+          | {
+              backLinkLabel?: T;
+              heading?: T;
+              growthDescription?: T;
+              mentorshipDescription?: T;
+              growthLabel?: T;
+              mentorshipLabel?: T;
+              growthCtaEyebrow?: T;
+              mentorshipCtaEyebrow?: T;
+              growthCtaHeading?: T;
+              mentorshipCtaHeading?: T;
+              growthCtaButton?: T;
+              mentorshipCtaButton?: T;
+              growthCtaHref?: T;
+              mentorshipCtaHref?: T;
+              allTagLabel?: T;
+              showScopeLabel?: T;
+              hideScopeLabel?: T;
+            };
+        updates?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              description?: T;
+              filterLabel?: T;
+              allCategoryLabel?: T;
+              navigationHomeLabel?: T;
+              freeResourcesLabel?: T;
+              learnLabel?: T;
+              playVideoLabel?: T;
+              pauseVideoLabel?: T;
+              mutedVideoLabel?: T;
+              soundVideoLabel?: T;
+              videoBriefLabel?: T;
+              visualNoteLabel?: T;
+              singleDispatchLabel?: T;
+              multipleDispatchesLabel?: T;
+              editionLabel?: T;
+              readDetailsLabel?: T;
+              hideDetailsLabel?: T;
+              relatedResourceLabel?: T;
+            };
+        details?:
+          | T
+          | {
+              backToServicesLabel?: T;
+              backToCaseStudiesLabel?: T;
+              backToResourcesLabel?: T;
+              backToProductsLabel?: T;
+              backToJournalLabel?: T;
+              blogAuthorLabel?: T;
+              blogPublishedLabel?: T;
+              blogReadingTimeLabel?: T;
+              blogRelatedHeading?: T;
+              blogCtaHeading?: T;
+              blogCtaDescription?: T;
+              blogCtaButtonLabel?: T;
+              blogCtaButtonHref?: T;
+              productIncludedHeading?: T;
+              productCheckoutMentorshipLabel?: T;
+              productCheckoutCourseLabel?: T;
+              productCheckoutLabel?: T;
+              resourceIncludedHeading?: T;
+              freeResourceActionLabel?: T;
+              openAccessLabel?: T;
+              paidResourcesLinkLabel?: T;
+              productRelatedHeading?: T;
+              resourceRelatedHeading?: T;
+              exploreLinkLabel?: T;
+              browseAllResourcesLabel?: T;
+              servicesRelatedHeading?: T;
+            };
+      };
+  marqueeText?: T;
+  resultsHeading?: T;
+  seo?:
+    | T
+    | {
+        siteTitle?: T;
+        siteDescription?: T;
+        socialImage?: T;
+        pages?:
+          | T
+          | {
+              page?: T;
+              title?: T;
+              description?: T;
+              socialImage?: T;
+              id?: T;
+            };
+      };
+  faqSection?:
+    | T
+    | {
+        heading?: T;
+        description?: T;
+      };
+  footer?:
+    | T
+    | {
+        introPrefix?: T;
+        introMiddle?: T;
+        displayHeading?: T;
+        email?: T;
+        phone?: T;
+        address?: T;
+        ctaLabel?: T;
+        ctaHref?: T;
+        buttonLabel?: T;
+        buttonHref?: T;
+        brandMarkText?: T;
+        brandLogoUrl?: T;
+        legalMeta?: T;
+        serviceLinks?:
+          | T
+          | {
+              label?: T;
+              href?: T;
+              id?: T;
+            };
+        columns?:
+          | T
+          | {
+              links?:
+                | T
+                | {
+                    label?: T;
+                    href?: T;
+                    id?: T;
+                  };
+              id?: T;
+            };
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

@@ -1,0 +1,22 @@
+.help {
+  max-width: 28rem;
+  margin: 1.25rem auto 0;
+  border: 1px solid var(--theme-elevation-200, #dfe3e8);
+  border-radius: 0.65rem;
+  background: var(--theme-elevation-50, #f8f9fa);
+  padding: 1rem 1.1rem;
+}
+
+.help h2 {
+  margin: 0;
+  color: var(--theme-text, #1d232a);
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.help p {
+  margin: 0.4rem 0 0;
+  color: var(--theme-elevation-600, #626b75);
+  font-size: 0.83rem;
+  line-height: 1.55;
+}

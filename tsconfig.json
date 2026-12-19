@@ -23,8 +23,11 @@
       }
     ],
     "paths": {
+      "@/payload.config": [
+        "./src/payload.config.ts"
+      ],
       "@/*": [
-        "./src/*"
+        "./src/app/(frontend)/src/*"
       ],
       "@payload-config": [
         "./src/payload.config.ts"

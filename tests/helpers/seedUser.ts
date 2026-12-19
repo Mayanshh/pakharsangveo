@@ -4,6 +4,13 @@ import config from '../../src/payload.config.js'
 export const testUser = {
   email: 'dev@payloadcms.com',
   password: 'test',
+  role: 'admin' as const,
+}
+
+export const testManager = {
+  email: 'manager@payloadcms.com',
+  password: 'test',
+  role: 'manager' as const,
 }
 
 /**
@@ -40,6 +47,37 @@ export async function cleanupTestUser(): Promise<void> {
     where: {
       email: {
         equals: testUser.email,
+      },
+    },
+  })
+}
+
+export async function seedTestManager(): Promise<void> {
+  const payload = await getPayload({ config })
+
+  await payload.delete({
+    collection: 'users',
+    where: {
+      email: {
+        equals: testManager.email,
+      },
+    },
+  })
+
+  await payload.create({
+    collection: 'users',
+    data: testManager,
+  })
+}
+
+export async function cleanupTestManager(): Promise<void> {
+  const payload = await getPayload({ config })
+
+  await payload.delete({
+    collection: 'users',
+    where: {
+      email: {
+        equals: testManager.email,
       },
     },
   })
