@@ -1,20 +1,30 @@
-import { test, expect, Page } from '@playwright/test'
+import { test, expect } from '@playwright/test'
 
-test.describe('Frontend', () => {
-  let page: Page
+const PUBLIC_ROUTES = [
+  '/',
+  '/about',
+  '/blog',
+  '/case-studies',
+  '/learn',
+  '/learn/free-resources',
+  '/learn-performance-marketing',
+  '/one-on-one-session',
+  '/marketing-calculators',
+  '/testimonials',
+  '/updates',
+  '/services/branding',
+]
 
-  test.beforeAll(async ({ browser }, testInfo) => {
-    const context = await browser.newContext()
-    page = await context.newPage()
-  })
+test.describe('Public Frontend Regression', () => {
+  for (const route of PUBLIC_ROUTES) {
+    test(`loads ${route} cleanly without runtime errors`, async ({ page }) => {
+      const pageErrors: string[] = []
+      page.on('pageerror', (err) => pageErrors.push(err.message))
 
-  test('can go on homepage', async ({ page }) => {
-    await page.goto('http://localhost:3000')
-
-    await expect(page).toHaveTitle(/Payload Blank Template/)
-
-    const heading = page.locator('h1').first()
-
-    await expect(heading).toHaveText('Welcome to your new project.')
-  })
+      const response = await page.goto(`http://localhost:3000${route}`)
+      expect(response?.status()).toBe(200)
+      await expect(page.locator('body')).toBeVisible()
+      expect(pageErrors).toEqual([])
+    })
+  }
 })

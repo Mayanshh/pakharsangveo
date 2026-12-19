@@ -11,7 +11,7 @@ export interface LoginOptions {
 }
 
 /**
- * Logs the user into Payload via the dashboard login page.
+ * Logs the user into the custom dashboard via /dashboard/login.
  */
 export async function login({
   page,
@@ -20,12 +20,10 @@ export async function login({
 }: LoginOptions): Promise<void> {
   await page.goto(`${serverURL}/dashboard/login`)
 
-  await page.fill('#field-email', user.email)
-  await page.fill('#field-password', user.password)
+  await page.fill('#login-email', user.email)
+  await page.fill('#login-password', user.password)
   await page.click('button[type="submit"]')
 
   await page.waitForURL(`${serverURL}/dashboard`)
-
-  const dashboardArtifact = page.locator('span[title="Dashboard"]')
-  await expect(dashboardArtifact).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Overview & Metrics' })).toBeVisible()
 }

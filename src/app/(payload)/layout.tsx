@@ -1,31 +1,20 @@
-/* THIS FILE WAS GENERATED AUTOMATICALLY BY PAYLOAD. */
-/* DO NOT MODIFY IT BECAUSE IT COULD BE REWRITTEN AT ANY TIME. */
-import config from '@payload-config'
-import '@payloadcms/next/css'
-import type { ServerFunctionClient } from 'payload'
-import { handleServerFunctions, RootLayout } from '@payloadcms/next/layouts'
+import type { Metadata } from 'next'
 import React from 'react'
+import { Toaster } from 'sonner'
+import './dashboard/dashboard.css'
 
-import { importMap } from './dashboard/importMap.js'
-import './custom.scss'
-
-type Args = {
-  children: React.ReactNode
+export const metadata: Metadata = {
+  title: 'Pakharsangave Studio CMS',
+  description: 'Custom content and operations workspace',
 }
 
-const serverFunction: ServerFunctionClient = async function (args) {
-  'use server'
-  return handleServerFunctions({
-    ...args,
-    config,
-    importMap,
-  })
+export default function PayloadWorkspaceLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body className="cms-dashboard min-h-screen bg-[#f8f9fb] text-zinc-950 antialiased selection:bg-orange-500/20 selection:text-zinc-950">
+        {children}
+        <Toaster richColors position="top-right" />
+      </body>
+    </html>
+  )
 }
-
-const Layout = ({ children }: Args) => (
-  <RootLayout config={config} importMap={importMap} serverFunction={serverFunction}>
-    {children}
-  </RootLayout>
-)
-
-export default Layout

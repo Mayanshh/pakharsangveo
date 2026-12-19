@@ -9,12 +9,12 @@ import {
   testManager,
 } from '../helpers/seedUser'
 
-test.describe('Admin Panel', () => {
+test.describe('Custom CMS Dashboard', () => {
   let page: Page
   let managerPage: Page
   let managerContext: BrowserContext
 
-  test.beforeAll(async ({ browser }, testInfo) => {
+  test.beforeAll(async ({ browser }) => {
     await seedTestUser()
     await seedTestManager()
 
@@ -33,31 +33,53 @@ test.describe('Admin Panel', () => {
     await managerContext?.close()
   })
 
-  test('can navigate to dashboard', async () => {
+  test('redirects /admin to /dashboard and renders KPI metrics', async () => {
     await page.goto('http://localhost:3000/admin')
     await expect(page).toHaveURL('http://localhost:3000/dashboard')
-    await expect(page.getByRole('heading', { name: 'Choose what to update' })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Create manager account' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Overview & Metrics' })).toBeVisible()
+    await expect(page.getByText('Administrator Workspace')).toBeVisible()
+    await expect(page.getByText('Total Records')).toBeVisible()
+    await expect(page.getByText('1:1 Revenue')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Team & Users' })).toBeVisible()
   })
 
-  test('manager sees content tasks without account administration actions', async () => {
+  test('manager sees content workspace and is blocked from Team & Users', async () => {
     await managerPage.goto('http://localhost:3000/dashboard')
-    await expect(managerPage.getByText('CONTENT MANAGER WORKSPACE')).toBeVisible()
-    await expect(managerPage.getByRole('heading', { name: 'Choose what to update' })).toBeVisible()
-    await expect(managerPage.getByRole('link', { name: 'Create manager account' })).toHaveCount(0)
+    await expect(managerPage.getByText('Content Manager Workspace')).toBeVisible()
+    await expect(managerPage.getByRole('link', { name: 'Team & Users' })).toHaveCount(0)
+
+    await managerPage.goto('http://localhost:3000/dashboard/users')
+    await expect(managerPage).toHaveURL('http://localhost:3000/dashboard')
   })
 
-  test('can navigate to list view', async () => {
-    await page.goto('http://localhost:3000/dashboard/collections/users')
-    await expect(page).toHaveURL('http://localhost:3000/dashboard/collections/users')
-    const listViewArtifact = page.locator('h1', { hasText: 'Users' }).first()
-    await expect(listViewArtifact).toBeVisible()
+  test('all custom dashboard routes render cleanly for admin', async () => {
+    const routes = [
+      { path: '/dashboard/blogs', title: 'Blog Posts' },
+      { path: '/dashboard/services', title: 'Services' },
+      { path: '/dashboard/case-studies', title: 'Case Studies' },
+      { path: '/dashboard/products', title: 'Courses & Playbooks' },
+      { path: '/dashboard/free-resources', title: 'Free Resources' },
+      { path: '/dashboard/testimonials', title: 'Testimonials' },
+      { path: '/dashboard/updates', title: 'Industry Updates' },
+      { path: '/dashboard/faqs', title: 'FAQs' },
+      { path: '/dashboard/one-on-one-sessions', title: '1:1 Sessions' },
+      { path: '/dashboard/one-on-one-bookings', title: '1:1 Bookings' },
+      { path: '/dashboard/media', title: 'Media Library' },
+      { path: '/dashboard/site-settings', title: 'Site Settings' },
+      { path: '/dashboard/users', title: 'Team & Users' },
+    ]
+
+    for (const route of routes) {
+      await page.goto(`http://localhost:3000${route.path}`)
+      await expect(page.getByRole('heading', { name: route.title, exact: true })).toBeVisible()
+    }
   })
 
-  test('can navigate to edit view', async () => {
-    await page.goto('http://localhost:3000/dashboard/collections/users/create')
-    await expect(page).toHaveURL(/\/dashboard\/collections\/users\/[a-zA-Z0-9-_]+/)
-    const editViewArtifact = page.locator('input[name="email"]')
-    await expect(editViewArtifact).toBeVisible()
+  test('legacy Payload URLs redirect to custom workspaces', async () => {
+    await page.goto('http://localhost:3000/dashboard/collections/blogs')
+    await expect(page).toHaveURL('http://localhost:3000/dashboard/blogs')
+
+    await page.goto('http://localhost:3000/dashboard/globals/site-settings')
+    await expect(page).toHaveURL('http://localhost:3000/dashboard/site-settings')
   })
 })

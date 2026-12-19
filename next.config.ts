@@ -43,6 +43,10 @@ const nextConfig: NextConfig = {
         loaders: ['@tailwindcss/turbopack'],
         as: '*.css',
       },
+      '**/dashboard.css': {
+        loaders: ['@tailwindcss/turbopack'],
+        as: '*.css',
+      },
     },
   },
   async rewrites() {
