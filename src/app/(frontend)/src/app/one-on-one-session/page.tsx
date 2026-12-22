@@ -57,9 +57,9 @@ export default async function OneOnOneSessionPage() {
             <h2 className="mt-4 max-w-3xl text-3xl font-medium tracking-tight sm:text-4xl">Looking for ongoing growth support?</h2>
             <p className="mt-3 max-w-xl leading-relaxed text-white/65">Brand-service enquiries can book a 2-hour Business Strategy session directly in the calendar above.</p>
           </div>
-          <Link href="/#contact" className="inline-flex w-fit items-center gap-3 rounded-full bg-lime-300 px-6 py-4 text-sm font-semibold text-neutral-950 transition-colors hover:bg-white">
+          <a href="#inhouse-booking-engine" className="inline-flex w-fit items-center gap-3 rounded-full bg-lime-300 px-6 py-4 text-sm font-semibold text-neutral-950 transition-colors hover:bg-white">
             Book a session <span aria-hidden="true">→</span>
-          </Link>
+          </a>
         </div>
       </section>
     </main>

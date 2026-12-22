@@ -167,7 +167,8 @@ export function Navbar() {
   const contactHref =
     !navigationSettings?.contactHref ||
     navigationSettings.contactHref === "/contact" ||
-    navigationSettings.contactHref === "/#contact"
+    navigationSettings.contactHref === "/#contact" ||
+    navigationSettings.contactHref === "#contact"
       ? "/one-on-one-session"
       : navigationSettings.contactHref;
 

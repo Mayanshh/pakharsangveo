@@ -215,7 +215,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       description:
         "Let’s discuss your project requirements and build a custom roadmap tailored for your business growth.",
       buttonText: "Book a Session",
-      href: "/#contact",
+      href: "/one-on-one-session",
     },
   },
   {
@@ -321,7 +321,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       description:
         "Turn complex product value into a clear, high-trust experience that converts qualified visitors.",
       buttonText: "Start a Conversation",
-      href: "/#contact",
+      href: "/one-on-one-session",
     },
   },
   {
@@ -423,7 +423,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       description:
         "Partner with us to design a distinctive digital showcase tailored to your next release.",
       buttonText: "Book a Session",
-      href: "/#contact",
+      href: "/one-on-one-session",
     },
   },
   {
@@ -521,7 +521,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       description:
         "Let’s build a digital flagship worthy of your studio’s finest built work.",
       buttonText: "Schedule a Consultation",
-      href: "/#contact",
+      href: "/one-on-one-session",
     },
   },
   {
@@ -619,7 +619,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       description:
         "Craft a composed, high-credibility digital experience tailored for discerning clients.",
       buttonText: "Book a Strategy Call",
-      href: "/#contact",
+      href: "/one-on-one-session",
     },
   },
   {
@@ -718,7 +718,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       description:
         "Combine industrial precision with high-converting digital storytelling for your next release.",
       buttonText: "Plan Your Launch",
-      href: "/#contact",
+      href: "/one-on-one-session",
     },
   },
   {
@@ -816,7 +816,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       description:
         "Turn first-time visitors into loyal guests with a warm, effortless digital presence.",
       buttonText: "Start a Project",
-      href: "/#contact",
+      href: "/one-on-one-session",
     },
   },
   {
@@ -914,7 +914,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       description:
         "Communicate complex infrastructure with the precision and speed engineers expect.",
       buttonText: "Book a Session",
-      href: "/#contact",
+      href: "/one-on-one-session",
     },
   },
   {
@@ -1013,7 +1013,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       description:
         "Pair editorial restraint with effortless commerce for your next collection.",
       buttonText: "Start a Conversation",
-      href: "/#contact",
+      href: "/one-on-one-session",
     },
   },
   {
@@ -1111,7 +1111,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       description:
         "Transform complex industrial capabilities into clear commercial momentum.",
       buttonText: "Book a Session",
-      href: "/#contact",
+      href: "/one-on-one-session",
     },
   },
   {
@@ -1209,7 +1209,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       description:
         "Combine editorial storytelling with rock-solid commerce performance.",
       buttonText: "Start a Project",
-      href: "/#contact",
+      href: "/one-on-one-session",
     },
   },
   {
@@ -1308,7 +1308,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       description:
         "Bridge clinical credibility and effortless consumer conversion.",
       buttonText: "Book a Session",
-      href: "/#contact",
+      href: "/one-on-one-session",
     },
   },
   {
@@ -1406,7 +1406,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       description:
         "Equip designers and enterprise buyers with a world-class digital catalog.",
       buttonText: "Start a Conversation",
-      href: "/#contact",
+      href: "/one-on-one-session",
     },
   },
   {
@@ -1504,7 +1504,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       description:
         "Pair timeless editorial craft with modern web performance.",
       buttonText: "Book a Session",
-      href: "/#contact",
+      href: "/one-on-one-session",
     },
   },
 ];

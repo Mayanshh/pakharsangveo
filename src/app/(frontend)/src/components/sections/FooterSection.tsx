@@ -163,7 +163,10 @@ export default function FooterSection({
         : cmsFooter.ctaLabel
     ),
     ctaHref: config.ctaHref ?? (
-      !cmsFooter?.ctaHref || cmsFooter.ctaHref === "#contact"
+      !cmsFooter?.ctaHref ||
+      cmsFooter.ctaHref === "#contact" ||
+      cmsFooter.ctaHref === "/#contact" ||
+      cmsFooter.ctaHref === "/contact"
         ? "/one-on-one-session"
         : cmsFooter.ctaHref
     ),
@@ -175,7 +178,10 @@ export default function FooterSection({
         : cmsFooter.buttonLabel
     ),
     buttonHref: config.buttonHref ?? (
-      !cmsFooter?.buttonHref || cmsFooter.buttonHref === "#contact"
+      !cmsFooter?.buttonHref ||
+      cmsFooter.buttonHref === "#contact" ||
+      cmsFooter.buttonHref === "/#contact" ||
+      cmsFooter.buttonHref === "/contact"
         ? "/one-on-one-session"
         : cmsFooter.buttonHref
     ),

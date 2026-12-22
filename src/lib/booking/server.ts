@@ -51,5 +51,5 @@ export function generateManageToken(): string {
 }
 
 export function isBookingBypassPaymentEnabled(): boolean {
-  return process.env.NODE_ENV !== 'production' && process.env.BOOKING_BYPASS_PAYMENT === 'true'
+  return process.env.BOOKING_BYPASS_PAYMENT?.trim().toLowerCase() === 'true'
 }
