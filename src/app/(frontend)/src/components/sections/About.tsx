@@ -72,20 +72,28 @@ export default function AboutSection() {
   const [testimonials, setTestimonials] = useState(TESTIMONIALS);
 
   useEffect(() => {
-    fetch("/api/case-studies?limit=4&depth=1&sort=-createdAt")
+    fetch("/api/case-studies?limit=4&depth=1&sort=sortOrder")
       .then((response) => response.ok ? response.json() : Promise.reject(new Error(`CMS returned ${response.status}`)))
       .then((payload: { docs?: typeof CASE_STUDIES }) => {
-        if (payload.docs?.length) setTopFourCaseStudies(payload.docs);
+        if (payload.docs?.length) {
+          const sorted = [...payload.docs].sort(
+            (a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)),
+          );
+          setTopFourCaseStudies(sorted);
+        }
       })
       .catch((error) => console.error("[CMS] Unable to load case studies:", error));
   }, []);
 
   useEffect(() => {
-    fetch("/api/testimonials?limit=100&depth=1")
+    fetch("/api/testimonials?limit=100&depth=1&sort=sortOrder")
       .then((response) => response.ok ? response.json() : Promise.reject(new Error(`CMS returned ${response.status}`)))
-      .then((payload: { docs?: Array<{ name: string; company: string; quote: string }> }) => {
+      .then((payload: { docs?: Array<{ name: string; company: string; quote: string; featured?: boolean }> }) => {
         if (!payload.docs?.length) return;
-        setTestimonials(payload.docs.map((testimonial) => ({
+        const sorted = [...payload.docs].sort(
+          (a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)),
+        );
+        setTestimonials(sorted.map((testimonial) => ({
           quote: testimonial.quote,
           author: testimonial.name,
           company: testimonial.company,
@@ -106,7 +114,7 @@ export default function AboutSection() {
   const currentTestimonial = testimonials[activeSlide];
 
   return (
-    <main id="about" className="relative min-h-screen w-full py-12 sm:py-16 bg-(--bg) flex flex-col items-center justify-start overflow-x-hidden">
+    <section id="about" className="relative min-h-screen w-full py-12 sm:py-16 bg-(--bg) flex flex-col items-center justify-start overflow-x-hidden">
       {/* Top Editorial Intro Block */}
       <div className="w-full px-6 md:px-20 flex flex-col items-start md:items-end justify-start">
         <p className="text-black w-full lg:max-w-7xl leading-[1.4] text-2xl sm:text-3xl md:text-4xl text-left md:text-right font-normal">
@@ -279,6 +287,6 @@ export default function AboutSection() {
           </div>
         </div>
       </section>
-    </main>
+    </section>
   );
 }

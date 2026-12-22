@@ -141,7 +141,7 @@ export default async function CaseStudiesIndexPage() {
   const copy = settings?.pageCopy?.caseStudiesIndex;
   const cardLinkLabel = copy?.cardLinkLabel ?? "Explore Case Study";
   return (
-    <main className="min-h-screen w-full bg-(--bg) text-neutral-900 px-6 sm:px-12 lg:px-20 py-14 sm:py-20">
+    <main className="min-h-screen w-full bg-(--bg) text-neutral-900 px-5 sm:px-12 lg:px-20 pt-24 sm:pt-32 pb-14 sm:pb-20">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="mb-14 sm:mb-20 flex flex-col lg:flex-row lg:items-end justify-between gap-8">

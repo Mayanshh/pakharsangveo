@@ -11,7 +11,7 @@ export default async function DashboardFreeResourcesPage({
 }) {
   const session = await requireDashboardSession()
   const params = await searchParams
-  const res = await session.payload.find({ collection: 'free-resources', limit: 100, sort: '-updatedAt' })
+  const res = await session.payload.find({ collection: 'free-resources', limit: 100, sort: 'sortOrder' })
 
   const docs: FreeResourceDoc[] = res.docs.map((doc) => ({
     id: String(doc.id),
@@ -19,6 +19,7 @@ export default async function DashboardFreeResourcesPage({
     category: doc.category,
     badge: doc.badge ?? '',
     featured: Boolean(doc.featured),
+    sortOrder: doc.sortOrder ?? 0,
     title: doc.title,
     subtitle: doc.subtitle,
     summary: doc.summary,
@@ -41,6 +42,11 @@ export default async function DashboardFreeResourcesPage({
       topics: (s.topics ?? []).map((t) => t.text),
     })),
     faqs: (doc.faqs ?? []).map((f) => ({ question: f.question, answer: f.answer })),
+    seo: {
+      title: doc.seo?.title ?? '',
+      description: doc.seo?.description ?? '',
+      socialImage: doc.seo?.socialImage ?? '',
+    },
   }))
 
   return (

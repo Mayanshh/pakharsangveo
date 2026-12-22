@@ -79,7 +79,18 @@ const CLIENT_LOGOS: MarqueeItem[] = [
 ];
 
 
-export default function PortraitHeroSlide() {
+const DEFAULT_DISCIPLINES = [
+  "Performance Marketing",
+  "D2C & E-Commerce",
+  "Brand Strategy & Identity",
+  "Web Design & CRO",
+  "B2B SaaS Growth",
+  "Paid Social & Search",
+  "Technical SEO",
+  "Creative Systems",
+];
+
+export function ClientLogosMarquee() {
   const content = useSiteContent()?.portraitHero;
   const clientLogos = content?.clientLogos?.map((logo, index): MarqueeItem => ({
     id: logo.id ?? `client-${index}`,
@@ -98,12 +109,56 @@ export default function PortraitHeroSlide() {
   }));
   const marqueeItems = clientLogos?.length ? clientLogos : CLIENT_LOGOS;
 
+  const configuredDisciplines = content?.disciplinesMarquee
+    ?.map((d) => d.label?.trim())
+    .filter((label): label is string => Boolean(label));
+  const disciplineLabels = configuredDisciplines?.length
+    ? configuredDisciplines
+    : DEFAULT_DISCIPLINES;
+
+  const disciplineItems: MarqueeItem[] = disciplineLabels.map((label, index) => ({
+    id: `discipline-${index}`,
+    name: label,
+    content: (
+      <span className="inline-flex items-center gap-3 text-[11px] sm:text-xs font-mono font-medium uppercase tracking-[0.2em] text-neutral-600 whitespace-nowrap">
+        <span className="h-1.5 w-1.5 rounded-full bg-(--primary-clr)" aria-hidden="true" />
+        {label}
+      </span>
+    ),
+  }));
+
   return (
-    <>
-    <section id="hero" className="relative w-full h-full min-h-dvh flex flex-col justify-between p-6 sm:p-10 lg:p-14 pb-24 mb-18 sm:pb-24 lg:pb-24 bg-neutral-950 text-white select-none overflow-hidden">
+    <div className="w-full overflow-hidden bg-(--bg)">
+      <Marquee
+        items={marqueeItems}
+        speed={24}
+        direction="left"
+        slowOnHover={true}
+        fadeEdges={true}
+      />
+      <Marquee
+        items={disciplineItems}
+        speed={30}
+        direction="right"
+        slowOnHover={true}
+        fadeEdges={true}
+        ariaLabel="Brand collections and disciplines"
+        gapClassName="gap-8 sm:gap-12 lg:gap-14"
+        paddingRightClassName="pr-8 sm:pr-12 lg:pr-14"
+        surfaceClassName="bg-neutral-50/95 py-3 sm:py-3.5 border-b border-neutral-200/80"
+      />
+    </div>
+  );
+}
+
+export default function PortraitHeroSlide() {
+  const content = useSiteContent()?.portraitHero;
+
+  return (
+    <section id="portrait-hero" className="relative w-full h-full min-h-dvh flex flex-col justify-between p-6 sm:p-10 lg:p-14 pt-24 pb-16 sm:pt-28 sm:pb-20 lg:pb-24 bg-neutral-950 text-white select-none overflow-hidden">
       <img
         src={content?.portraitImage ?? "/images/portrait.jpg"}
-        alt="Pakharsangave Portrait"
+        alt="Pakharsangve Portrait"
         className="absolute inset-0 w-full h-full object-cover object-[50%_10%]"
       />
 
@@ -112,25 +167,23 @@ export default function PortraitHeroSlide() {
         aria-hidden="true"
       />
 
-      <div className="relative z-10 flex items-center justify-between pt-14 lg:pt-0">
-        <h1 className="text-coco text-3xl tracking-tight  h-fit w-full font-semibold">Pakharsangave<span className="text-(--primary-clr) text-5xl">.</span></h1>
-      </div>
+      <div className="relative z-10 flex items-center justify-between pt-8 lg:pt-6" />
 
       <div className="relative z-10 max-w-2xl mt-auto">
-        <h2 className="text-3xl sm:text-5xl lg:text-6xl font-bold uppercase tracking-tight leading-[0.9] text-white">
+        <h2 className="text-3xl sm:text-5xl lg:text-6xl font-bold uppercase tracking-tight leading-[0.95] text-white">
           {content?.headlineStart ?? "I run your ads like i own "}
           <span className="text-lime-300">{content?.ownershipPercent ?? "50%"}</span>{content?.headlineEnd ?? " of your business."}
         </h2>
-        <p className="mt-3 sm:mt-4 text-sm sm:text-base lg:text-lg text-neutral-200 max-w-xl leading-none">
+        <p className="mt-3 sm:mt-4 text-sm sm:text-base lg:text-lg text-neutral-200 max-w-xl leading-snug">
           {content?.description ?? "Indian born, globally trusted built with a world class team focused on measurable revenue and bottom line profit."}
         </p>
 
         <div className="mt-5 sm:mt-6 flex flex-wrap items-center gap-3">
           <a
-            href={`mailto:${content?.email ?? "hello@pakharsangave.com"}`}
+            href={`mailto:${content?.email ?? "hello@pakharsangve.com"}`}
             className="px-6 py-3 rounded-full bg-lime-300 text-black font-semibold text-xs sm:text-sm tracking-tight hover:scale-[1.03] transition-transform duration-200 shadow-[0_0_35px_rgba(190,242,100,0.35)]"
           >
-            {content?.email ?? "hello@pakharsangave.com"}
+            {content?.email ?? "hello@pakharsangve.com"}
           </a>
           <a
             href={content?.ctaHref ?? "/#contact"}
@@ -141,16 +194,5 @@ export default function PortraitHeroSlide() {
         </div>
       </div>
     </section>
-          <div className="w-full mt-6 lg:mt-0 overflow-hidden lg:overflow-visible">
-            <Marquee
-              items={marqueeItems}
-              speed={24}
-              direction="left"
-              slowOnHover={true}
-              fadeEdges={true}
-            />
-          </div>
-    </>
-
   );
 }

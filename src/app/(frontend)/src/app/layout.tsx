@@ -4,6 +4,7 @@ import { SmoothScrollProvider } from "@/components/motion/SmoothScrollProvider";
 import "./globals.css";
 import { Navbar } from "@/components/ui/Navbar";
 import FooterSection from "@/components/sections/FooterSection";
+import PageDynamicSlot from "@/components/sections/PageDynamicSlot";
 import SmoothHashNavigator from "@/components/motion/SmoothHashNavigator";
 import { SiteContentProvider } from "@/components/providers/SiteContentProvider";
 import { getPageMetadata, getSiteSettings } from "@/lib/cms";
@@ -50,6 +51,7 @@ export default async function RootLayout({
           <SmoothScrollProvider>
             <Navbar />
             {children}
+            <PageDynamicSlot />
             <FooterSection />
           </SmoothScrollProvider>
         </SiteContentProvider>

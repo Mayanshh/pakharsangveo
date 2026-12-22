@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../_components/ui/card
 export const dynamic = 'force-dynamic'
 
 const LEGACY_COLLECTION_REDIRECTS: Record<string, string> = {
+  pages: '/dashboard/pages',
   blogs: '/dashboard/blogs',
   services: '/dashboard/services',
   products: '/dashboard/products',

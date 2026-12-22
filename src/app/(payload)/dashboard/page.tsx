@@ -242,11 +242,9 @@ export default async function CustomDashboardOverviewPage() {
                 <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
               )}
               <div className="space-y-1">
-                <p className="text-sm font-medium text-zinc-950">Brand Discovery Calendar</p>
+                <p className="text-sm font-medium text-zinc-950">In-House Booking Engine</p>
                 <p className="text-xs text-zinc-500">
-                  {metrics.readiness.brandCallConfigured
-                    ? 'Cal.com brand call link is active.'
-                    : 'Set brandCallUrl in Site Settings → Page Copy & Booking.'}
+                  In-house calendar, 1:1 &amp; Business tracks are active.
                 </p>
               </div>
             </CardContent>

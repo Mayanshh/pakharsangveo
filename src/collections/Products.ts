@@ -10,6 +10,7 @@ export const Products: CollectionConfig = {
     { name: 'category', type: 'select', required: true, options: ['Guides', 'Playbooks', 'Templates', 'Courses', 'Mentorship'] },
     { name: 'badge', type: 'text' },
     { name: 'featured', type: 'checkbox', defaultValue: false },
+    { name: 'sortOrder', type: 'number', defaultValue: 0 },
     { name: 'title', type: 'text', required: true },
     { name: 'subtitle', type: 'textarea', required: true },
     { name: 'summary', type: 'textarea', required: true },
@@ -30,5 +31,14 @@ export const Products: CollectionConfig = {
     { name: 'previews', type: 'array', fields: [{ name: 'src', type: 'text', required: true }, { name: 'alt', type: 'text', required: true }, { name: 'caption', type: 'text', required: true }] },
     { name: 'testimonial', type: 'group', fields: [{ name: 'quote', type: 'textarea' }, { name: 'author', type: 'text' }, { name: 'role', type: 'text' }] },
     { name: 'faqs', type: 'array', fields: [{ name: 'question', type: 'text', required: true }, { name: 'answer', type: 'textarea', required: true }] },
+    {
+      name: 'seo',
+      type: 'group',
+      fields: [
+        { name: 'title', type: 'text' },
+        { name: 'description', type: 'textarea' },
+        { name: 'socialImage', type: 'text' },
+      ],
+    },
   ],
 }

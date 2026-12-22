@@ -14,12 +14,14 @@ export default async function DashboardBlogsPage({
   const res = await session.payload.find({
     collection: 'blogs',
     limit: 100,
-    sort: '-date',
+    sort: 'sortOrder',
   })
 
   const docs: BlogDoc[] = res.docs.map((doc) => ({
     id: String(doc.id),
     slug: doc.slug,
+    template: doc.template ?? 1,
+    sortOrder: doc.sortOrder ?? 0,
     title: doc.title,
     excerpt: doc.excerpt,
     category: doc.category,
@@ -27,6 +29,11 @@ export default async function DashboardBlogsPage({
     readTime: doc.readTime,
     author: doc.author,
     image: doc.image,
+    seo: {
+      title: doc.seo?.title ?? '',
+      description: doc.seo?.description ?? '',
+      socialImage: doc.seo?.socialImage ?? '',
+    },
     content: (doc.content ?? []).map((b): BlogBlockItem => {
       if (b.blockType === 'list') {
         return { blockType: 'list', items: (b.items ?? []).map((i) => i.text) }

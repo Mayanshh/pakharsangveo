@@ -37,10 +37,12 @@ async function payloadFind<T>(collection: 'blogs' | 'services' | 'products' | 'c
 }
 
 export async function getBlogs(): Promise<BlogPost[]> {
-  const result = await payloadFind<Blog>('blogs', { sort: '-date' })
+  const result = await payloadFind<Blog>('blogs', { sort: 'sortOrder' })
   if (!result || result.docs.length === 0) return BLOG_POSTS
   return result.docs.map((doc) => ({
     slug: doc.slug,
+    template: (doc.template as 1 | 2 | 3) ?? 1,
+    sortOrder: doc.sortOrder ?? 0,
     title: doc.title,
     excerpt: doc.excerpt,
     category: doc.category,
@@ -48,6 +50,13 @@ export async function getBlogs(): Promise<BlogPost[]> {
     readTime: doc.readTime,
     author: doc.author,
     image: doc.image,
+    seo: doc.seo
+      ? {
+          title: doc.seo.title ?? undefined,
+          description: doc.seo.description ?? undefined,
+          socialImage: doc.seo.socialImage ?? undefined,
+        }
+      : undefined,
     content: (doc.content ?? []).map((block): BlogBlock => {
       if (block.blockType === 'paragraph') return { type: 'p', text: block.text }
       if (block.blockType === 'heading') return { type: 'h2', text: block.text }
@@ -66,31 +75,44 @@ export async function getBlogBySlug(slug: string): Promise<BlogPost | undefined>
 }
 
 export async function getServices(): Promise<ServiceData[]> {
-  const result = await payloadFind<Service>('services')
+  const result = await payloadFind<Service>('services', { sort: 'sortOrder' })
   if (!result || result.docs.length === 0) return Object.values(SERVICES)
-  return result.docs.map((doc) => ({
+  const items = result.docs.map((doc) => ({
     slug: doc.slug,
     title: doc.title,
     tagline: doc.tagline,
     description: doc.description,
     subItems: (doc.subItems ?? []).map((item) => item.item),
     heroImage: doc.heroImage,
+    heroMediaType: doc.heroMediaType ?? 'image',
+    allowYoutubeRedirect: doc.allowYoutubeRedirect !== false,
+    featured: Boolean(doc.featured),
+    sortOrder: doc.sortOrder ?? 0,
+    seo: doc.seo
+      ? {
+          title: doc.seo.title ?? undefined,
+          description: doc.seo.description ?? undefined,
+          socialImage: doc.seo.socialImage ?? undefined,
+        }
+      : undefined,
     accentColor: doc.accentColor,
     metrics: (doc.metrics ?? []).map((item) => ({ label: item.label, value: item.value })),
     deliverables: (doc.deliverables ?? []).map((item) => ({ title: item.title, description: item.description })),
     process: (doc.process ?? []).map((item) => ({ number: item.number, title: item.title, description: item.description })),
     faqs: (doc.faqs ?? []).map((item) => ({ question: item.question, answer: item.answer })),
   }))
+  return items.sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)))
 }
 
 export async function getProducts(): Promise<DigitalProduct[]> {
-  const result = await payloadFind<Product>('products')
+  const result = await payloadFind<Product>('products', { sort: 'sortOrder' })
   if (!result || result.docs.length === 0) return PRODUCTS
   return result.docs.map((doc) => ({
     slug: doc.slug,
     category: doc.category,
     badge: doc.badge ?? undefined,
     featured: doc.featured ?? undefined,
+    sortOrder: doc.sortOrder ?? 0,
     title: doc.title,
     subtitle: doc.subtitle,
     summary: doc.summary,
@@ -117,6 +139,13 @@ export async function getProducts(): Promise<DigitalProduct[]> {
     previews: (doc.previews ?? []).map((item) => ({ src: item.src, alt: item.alt, caption: item.caption })),
     testimonial: doc.testimonial?.quote ? { quote: doc.testimonial.quote, author: doc.testimonial.author ?? '', role: doc.testimonial.role ?? '' } : undefined,
     faqs: (doc.faqs ?? []).map((item) => ({ question: item.question, answer: item.answer })),
+    seo: doc.seo
+      ? {
+          title: doc.seo.title ?? undefined,
+          description: doc.seo.description ?? undefined,
+          socialImage: doc.seo.socialImage ?? undefined,
+        }
+      : undefined,
   }))
 }
 
@@ -127,14 +156,15 @@ export async function getProductBySlug(slug: string): Promise<DigitalProduct | u
 }
 
 export async function getCaseStudies(): Promise<CaseStudy[]> {
-  const result = await payloadFind<CmsCaseStudy>('case-studies')
+  const result = await payloadFind<CmsCaseStudy>('case-studies', { sort: 'sortOrder' })
   if (!result || result.docs.length === 0) return CASE_STUDIES
-  return result.docs.map((doc) => ({
+  const items = result.docs.map((doc) => ({
     slug: doc.slug,
     template: doc.template as 1 | 2 | 3,
     title: doc.title,
     client: doc.client,
     category: doc.category,
+    relatedServiceSlug: doc.relatedServiceSlug ?? undefined,
     year: doc.year,
     timeline: doc.timeline,
     tagline: doc.tagline,
@@ -143,6 +173,17 @@ export async function getCaseStudies(): Promise<CaseStudy[]> {
     solution: doc.solution,
     heroImage: doc.heroImage,
     heroVideo: doc.heroVideo ?? undefined,
+    heroMediaType: doc.heroMediaType ?? 'image',
+    allowYoutubeRedirect: doc.allowYoutubeRedirect !== false,
+    featured: Boolean(doc.featured),
+    sortOrder: doc.sortOrder ?? 0,
+    seo: doc.seo
+      ? {
+          title: doc.seo.title ?? undefined,
+          description: doc.seo.description ?? undefined,
+          socialImage: doc.seo.socialImage ?? undefined,
+        }
+      : undefined,
     accentColor: doc.accentColor ?? undefined,
     metrics: (doc.metrics ?? []).map((item) => ({ label: item.label, value: item.value })),
     deliverables: (doc.deliverables ?? []).map((item) => ({ title: item.title, description: item.description })),
@@ -152,6 +193,7 @@ export async function getCaseStudies(): Promise<CaseStudy[]> {
     faqs: (doc.faqs ?? []).map((item) => ({ question: item.question, answer: item.answer })),
     cta: doc.cta,
   }))
+  return items.sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)))
 }
 
 export async function getCaseStudyBySlug(slug: string): Promise<CaseStudy | undefined> {
@@ -159,13 +201,14 @@ export async function getCaseStudyBySlug(slug: string): Promise<CaseStudy | unde
 }
 
 export async function getFreeResources(): Promise<FreeResourceItem[]> {
-  const result = await payloadFind<FreeResource>('free-resources')
+  const result = await payloadFind<FreeResource>('free-resources', { sort: 'sortOrder' })
   if (!result || result.docs.length === 0) return FREE_RESOURCES
   return result.docs.map((doc) => ({
     slug: doc.slug,
     category: doc.category,
     badge: doc.badge ?? undefined,
     featured: doc.featured ?? undefined,
+    sortOrder: doc.sortOrder ?? 0,
     title: doc.title,
     subtitle: doc.subtitle,
     summary: doc.summary,
@@ -190,6 +233,13 @@ export async function getFreeResources(): Promise<FreeResourceItem[]> {
     })),
     previews: (doc.previews ?? []).map((item) => ({ src: item.src, alt: item.alt, caption: item.caption })),
     faqs: (doc.faqs ?? []).map((item) => ({ question: item.question, answer: item.answer })),
+    seo: doc.seo
+      ? {
+          title: doc.seo.title ?? undefined,
+          description: doc.seo.description ?? undefined,
+          socialImage: doc.seo.socialImage ?? undefined,
+        }
+      : undefined,
   }))
 }
 
@@ -205,7 +255,6 @@ export async function getOneOnOneSessions(): Promise<OneOnOneSession[]> {
   if (!result || result.docs.length === 0) {
     return ONE_ON_ONE_SESSIONS.map((session) => ({
       ...session,
-      calendarUrl: session.calendarUrl || process.env.CALCOM_SESSION_URL,
     }))
   }
   return result.docs.map((session) => ({
@@ -220,7 +269,7 @@ export async function getOneOnOneSessions(): Promise<OneOnOneSession[]> {
     popular: session.popular ?? false,
     sortOrder: session.sortOrder ?? 0,
     includes: (session.includes ?? []).map((item) => item.text),
-    calendarUrl: session.calendarUrl || process.env.CALCOM_SESSION_URL,
+    calendarUrl: session.calendarUrl ?? undefined,
   }))
 }
 
@@ -229,10 +278,11 @@ export async function getOneOnOneSession(slug: string): Promise<OneOnOneSession 
 }
 
 export async function getTestimonials(): Promise<Testimonial[]> {
-  const result = await payloadFind<CmsTestimonial>('testimonials')
+  const result = await payloadFind<CmsTestimonial>('testimonials', { sort: 'sortOrder' })
   if (!result || result.docs.length === 0) return TESTIMONIALS
   return result.docs.map((doc) => ({
     id: doc.testimonialId,
+    template: (doc.template as 1 | 2 | 3) ?? 1,
     track: doc.track,
     name: doc.name,
     role: doc.role,
@@ -251,11 +301,15 @@ export async function getTestimonials(): Promise<Testimonial[]> {
 }
 
 export async function getIndustryUpdates(): Promise<IndustryUpdateItem[]> {
-  const result = await payloadFind<IndustryUpdate>('industry-updates')
+  const result = await payloadFind<IndustryUpdate>('industry-updates', { sort: 'sortOrder' })
   if (!result || result.docs.length === 0) return INDUSTRY_UPDATES
   return result.docs.map((doc) => ({
     id: doc.updateId,
     slug: doc.slug,
+    sortOrder: doc.sortOrder ?? 0,
+    year: doc.year ?? undefined,
+    quarter: doc.quarter ?? undefined,
+    month: doc.month ?? undefined,
     date: doc.date,
     category: doc.category,
     source: doc.source,
@@ -269,6 +323,7 @@ export async function getIndustryUpdates(): Promise<IndustryUpdateItem[]> {
       type: doc.media.type,
       src: doc.media.src,
       poster: doc.media.poster ?? undefined,
+      allowYoutubeRedirect: doc.media.allowYoutubeRedirect !== false,
       alt: doc.media.alt,
       caption: doc.media.caption,
     },
@@ -290,36 +345,65 @@ export type SeoPageKey = NonNullable<
   NonNullable<SiteSetting['seo']>['pages']
 >[number]['page']
 
+export interface ItemSeoOverride {
+  title?: string | null
+  description?: string | null
+  socialImage?: string | null
+}
+
 export async function getPageMetadata(
   pageKey: SeoPageKey,
   fallbackTitle: string,
   fallbackDescription: string,
   fallbackImage?: string,
+  itemSeo?: ItemSeoOverride | null,
 ): Promise<Metadata> {
   const settings = await getSiteSettings()
   const seo = settings?.seo
   const pageSettings = seo?.pages?.find((item) => item.page === pageKey)
   const siteTitle = seo?.siteTitle?.trim() || 'Pakharsangave — Creative Studio'
   const title =
+    itemSeo?.title?.trim() ||
     pageSettings?.title?.trim() ||
     (pageKey === 'home'
       ? siteTitle
       : `${fallbackTitle.split('|')[0].trim()} | ${siteTitle}`)
   const description =
+    itemSeo?.description?.trim() ||
     pageSettings?.description?.trim() ||
     (pageKey === 'home' ? seo?.siteDescription?.trim() : undefined) ||
     fallbackDescription ||
     seo?.siteDescription ||
     ''
   const image =
+    itemSeo?.socialImage?.trim() ||
     pageSettings?.socialImage?.trim() ||
     fallbackImage ||
     seo?.socialImage?.trim()
 
+  const baseUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.PAYLOAD_PUBLIC_SERVER_URL ||
+    'http://localhost:3000'
+
+  let metadataBase: URL | undefined
+  try {
+    metadataBase = new URL(baseUrl)
+  } catch {
+    metadataBase = undefined
+  }
+
   return {
+    metadataBase,
     title,
     description,
     openGraph: {
+      title,
+      description,
+      images: image ? [image] : undefined,
+    },
+    twitter: {
+      card: image ? 'summary_large_image' : 'summary',
       title,
       description,
       images: image ? [image] : undefined,

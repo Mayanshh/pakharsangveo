@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Link from "next/link";
@@ -60,13 +61,13 @@ const DEFAULT_FOOTER_CONFIG: Required<FooterConfig> = {
     { label: "PPC", href: "#services-ppc" },
     { label: "Video", href: "#services-video" },
   ],
-  displayHeading: "Book a call",
+  displayHeading: "Book a session",
   email: "hello@pakharsangve.com",
   phone: "0161 660 6263",
   address: "1 St Peter's Sq, Manchester, M2 3DE",
-  ctaLabel: "Book a call",
+  ctaLabel: "Book a session",
   ctaHref: "#contact",
-  buttonLabel: "Book a call",
+  buttonLabel: "Book a session",
   buttonHref: "#contact",
   columns: [
     {
@@ -137,34 +138,47 @@ export default function FooterSection({
   config = {},
   className = "",
 }: FooterSectionProps) {
+  const pathname = usePathname();
   const cmsFooter = useSiteContent()?.footer;
-  const cmsBookingUrl = useSiteContent()?.booking?.brandCallUrl;
   const [cmsServiceLinks, setCmsServiceLinks] = useState<InlineServiceLink[] | null>(null);
-  const [bookingOpen, setBookingOpen] = useState(false);
-  const [bookingUnavailable, setBookingUnavailable] = useState(false);
   const footerRef = useRef<HTMLElement>(null);
-  const brandCallUrl = cmsBookingUrl || process.env.NEXT_PUBLIC_CALCOM_BRAND_CALL_URL || "";
   const merged = {
     ...DEFAULT_FOOTER_CONFIG,
     ...config,
     introPrefix: config.introPrefix ?? cmsFooter?.introPrefix ?? DEFAULT_FOOTER_CONFIG.introPrefix,
     introMiddle: config.introMiddle ?? cmsFooter?.introMiddle ?? DEFAULT_FOOTER_CONFIG.introMiddle,
     displayHeading: config.displayHeading ?? (
-      cmsFooter?.displayHeading === "Get in Touch"
+      !cmsFooter?.displayHeading ||
+      cmsFooter.displayHeading === "Get in Touch" ||
+      cmsFooter.displayHeading === "Book a call"
         ? DEFAULT_FOOTER_CONFIG.displayHeading
-        : cmsFooter?.displayHeading ?? DEFAULT_FOOTER_CONFIG.displayHeading
+        : cmsFooter.displayHeading
     ),
     email: config.email ?? cmsFooter?.email ?? DEFAULT_FOOTER_CONFIG.email,
     phone: config.phone ?? cmsFooter?.phone ?? DEFAULT_FOOTER_CONFIG.phone,
     address: config.address ?? cmsFooter?.address ?? DEFAULT_FOOTER_CONFIG.address,
-    ctaLabel: config.ctaLabel ?? cmsFooter?.ctaLabel ?? DEFAULT_FOOTER_CONFIG.ctaLabel,
-    ctaHref: config.ctaHref ?? cmsFooter?.ctaHref ?? DEFAULT_FOOTER_CONFIG.ctaHref,
-    buttonLabel: config.buttonLabel ?? (
-      cmsFooter?.buttonLabel === "Contact us"
-        ? DEFAULT_FOOTER_CONFIG.buttonLabel
-        : cmsFooter?.buttonLabel ?? DEFAULT_FOOTER_CONFIG.buttonLabel
+    ctaLabel: config.ctaLabel ?? (
+      !cmsFooter?.ctaLabel || cmsFooter.ctaLabel === "Book a call"
+        ? DEFAULT_FOOTER_CONFIG.ctaLabel
+        : cmsFooter.ctaLabel
     ),
-    buttonHref: config.buttonHref ?? cmsFooter?.buttonHref ?? DEFAULT_FOOTER_CONFIG.buttonHref,
+    ctaHref: config.ctaHref ?? (
+      !cmsFooter?.ctaHref || cmsFooter.ctaHref === "#contact"
+        ? "/one-on-one-session"
+        : cmsFooter.ctaHref
+    ),
+    buttonLabel: config.buttonLabel ?? (
+      !cmsFooter?.buttonLabel ||
+      cmsFooter.buttonLabel === "Contact us" ||
+      cmsFooter.buttonLabel === "Book a call"
+        ? DEFAULT_FOOTER_CONFIG.buttonLabel
+        : cmsFooter.buttonLabel
+    ),
+    buttonHref: config.buttonHref ?? (
+      !cmsFooter?.buttonHref || cmsFooter.buttonHref === "#contact"
+        ? "/one-on-one-session"
+        : cmsFooter.buttonHref
+    ),
     brandMarkText: config.brandMarkText ?? cmsFooter?.brandMarkText ?? DEFAULT_FOOTER_CONFIG.brandMarkText,
     brandLogoUrl: config.brandLogoUrl ?? cmsFooter?.brandLogoUrl ?? DEFAULT_FOOTER_CONFIG.brandLogoUrl,
     legalMeta: config.legalMeta ?? cmsFooter?.legalMeta ?? DEFAULT_FOOTER_CONFIG.legalMeta,
@@ -203,29 +217,45 @@ export default function FooterSection({
   }, [config.serviceLinks]);
 
   useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.from(".ft-reveal", {
-        y: 22,
-        opacity: 0,
-        duration: 0.75,
-        stagger: 0.07,
-        ease: "power3.out",
-        clearProps: "transform",
-        scrollTrigger: {
-          trigger: footerRef.current,
-          start: "top 86%",
-          once: true,
-        },
-      });
-    }, footerRef);
+    const footerEl = footerRef.current;
+    if (!footerEl) return;
 
-    return () => ctx.revert();
-  }, []);
+    const reveals = Array.from(footerEl.querySelectorAll<HTMLElement>(".ft-reveal"));
+    gsap.killTweensOf(reveals);
+    gsap.set(reveals, { opacity: 1, y: 0, clearProps: "transform" });
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          gsap.fromTo(
+            reveals,
+            { y: 18, opacity: 0.25 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.55,
+              stagger: 0.05,
+              ease: "power3.out",
+              clearProps: "transform,opacity",
+            }
+          );
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.05 }
+    );
+
+    observer.observe(footerEl);
+    ScrollTrigger.refresh();
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [pathname]);
 
   const sanitizedPhone = merged.phone.replace(/\s+/g, "");
 
   return (
-    <>
     <footer
       id="contact"
       ref={footerRef}
@@ -245,20 +275,14 @@ export default function FooterSection({
 
         {/* Monumental Display CTA Title */}
         <div className="ft-reveal mt-8 sm:mt-10 text-center">
-          <a
-            href={merged.ctaHref}
-            data-no-smooth
-            onClick={(event) => {
-              event.preventDefault();
-              if (brandCallUrl) setBookingOpen(true);
-              else setBookingUnavailable(true);
-            }}
+          <Link
+            href={merged.ctaHref || "/one-on-one-session"}
             className="group inline-block focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-300 rounded-lg"
           >
-            <h2 className="text-[3.5rem] sm:text-[6.25rem] md:text-[8.25rem] lg:text-[10.5rem] xl:text-[12rem] font-medium leading-[0.95] tracking-[-0.04em] text-white group-hover:text-white/95 transition-colors">
+            <h2 className="text-[2.75rem] sm:text-[5.5rem] md:text-[7.5rem] lg:text-[10.5rem] xl:text-[12rem] font-medium leading-[0.95] tracking-[-0.04em] text-white group-hover:text-white/95 transition-colors break-words">
               {merged.displayHeading}
             </h2>
-          </a>
+          </Link>
         </div>
 
         {/* Contact Details Strip & Mint Pill Button */}
@@ -282,13 +306,7 @@ export default function FooterSection({
           <div className="mt-6 sm:mt-12">
             <CapsuleButton
               text={merged.buttonLabel}
-              href={merged.buttonHref}
-              dataNoSmooth
-              onClick={(event) => {
-                event.preventDefault();
-                if (brandCallUrl) setBookingOpen(true);
-                else setBookingUnavailable(true);
-              }}
+              href={merged.buttonHref || "/one-on-one-session"}
             />
           </div>
         </div>
@@ -349,66 +367,5 @@ export default function FooterSection({
         </div>
       </div>
     </footer>
-    {(bookingOpen || bookingUnavailable) && (
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="brand-call-title"
-        className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm sm:p-6"
-      >
-        <div className="flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl bg-white text-neutral-950 shadow-2xl">
-          <div className="flex items-start justify-between gap-5 border-b border-neutral-200 px-5 py-4 sm:px-7">
-            <div>
-              <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-neutral-500">Brand discovery call</p>
-              <h2 id="brand-call-title" className="mt-1 text-lg font-medium">Book a 30-minute call</h2>
-              <p className="mt-2 text-sm text-neutral-600">
-                Learning performance marketing?{" "}
-                <Link href="/one-on-one-session" className="font-semibold text-neutral-950 underline underline-offset-2">
-                  Book a 1:1 session instead.
-                </Link>
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setBookingOpen(false);
-                setBookingUnavailable(false);
-              }}
-              aria-label="Close booking dialog"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-xl text-neutral-700 hover:bg-neutral-200"
-            >
-              ×
-            </button>
-          </div>
-          {bookingOpen && brandCallUrl ? (
-            <>
-              <iframe
-                title="Book a brand discovery call with Anand"
-                src={`${brandCallUrl}${brandCallUrl.includes("?") ? "&" : "?"}embed=true`}
-                className="min-h-[65dvh] w-full flex-1 border-0"
-                allow="payment"
-              />
-              <p className="border-t border-neutral-200 px-5 py-3 text-center text-xs text-neutral-500">
-                Calendar not loading?{" "}
-                <a href={brandCallUrl} target="_blank" rel="noreferrer" className="font-semibold text-neutral-900 underline underline-offset-2">
-                  Open Cal.com in a new tab
-                </a>
-                .
-              </p>
-            </>
-          ) : (
-            <div className="px-6 py-10 text-center">
-              <p className="text-sm leading-relaxed text-neutral-600">
-                The booking calendar is not configured yet. Email us and we’ll arrange a time.
-              </p>
-              <a href={`mailto:${merged.email}`} className="mt-5 inline-flex rounded-full bg-[#121212] px-5 py-3 text-sm font-semibold text-white">
-                Email {merged.email}
-              </a>
-            </div>
-          )}
-        </div>
-      </div>
-    )}
-    </>
   );
 }

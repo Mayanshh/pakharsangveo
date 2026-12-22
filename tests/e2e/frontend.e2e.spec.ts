@@ -12,6 +12,8 @@ const PUBLIC_ROUTES = [
   '/marketing-calculators',
   '/testimonials',
   '/updates',
+  '/updates/q4',
+  '/updates/q4/november',
   '/services/branding',
 ]
 

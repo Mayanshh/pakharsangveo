@@ -1,9 +1,10 @@
 'use client'
 
 import React, { useState } from 'react'
-import { BriefcaseBusiness, Pencil, Plus, Trash2 } from 'lucide-react'
+import { BriefcaseBusiness, GripVertical, Pencil, Plus, Star, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { deleteCollectionDoc, saveCollectionDoc, slugify } from '../_lib/api'
+import { DynamicMediaField, type DynamicMediaType } from '../_components/DynamicMediaField'
 import { MediaPickerField } from '../_components/MediaPickerField'
 import {
   DeliverableListEditor,
@@ -29,11 +30,16 @@ export interface ServiceDoc {
   description: string
   subItems: string[]
   heroImage: string
+  heroMediaType: DynamicMediaType
+  allowYoutubeRedirect: boolean
+  featured: boolean
+  sortOrder: number
   accentColor: string
   metrics: Array<{ label: string; value: string }>
   deliverables: Array<{ title: string; description: string }>
   process: Array<{ number: string; title: string; description: string }>
   faqs: Array<{ question: string; answer: string }>
+  seo: { title: string; description: string; socialImage: string }
 }
 
 const EMPTY_SERVICE = (): Omit<ServiceDoc, 'id'> => ({
@@ -43,11 +49,16 @@ const EMPTY_SERVICE = (): Omit<ServiceDoc, 'id'> => ({
   description: '',
   subItems: [],
   heroImage: '/images/img1.jpg',
+  heroMediaType: 'image',
+  allowYoutubeRedirect: true,
+  featured: false,
+  sortOrder: 0,
   accentColor: '#FF6A13',
   metrics: [],
   deliverables: [],
   process: [],
   faqs: [],
+  seo: { title: '', description: '', socialImage: '' },
 })
 
 export function ServicesWorkspace({
@@ -57,7 +68,10 @@ export function ServicesWorkspace({
   initialDocs: ServiceDoc[]
   openNewOnMount?: boolean
 }) {
-  const [docs, setDocs] = useState<ServiceDoc[]>(initialDocs)
+  const [docs, setDocs] = useState<ServiceDoc[]>(() =>
+    [...initialDocs].sort((a, b) => a.sortOrder - b.sortOrder),
+  )
+  const [dragId, setDragId] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [dialogOpen, setDialogOpen] = useState(openNewOnMount)
   const [form, setForm] = useState(EMPTY_SERVICE)
@@ -75,6 +89,44 @@ export function ServicesWorkspace({
     setDialogOpen(true)
   }
 
+  const toggleFeatured = async (doc: ServiceDoc, next: boolean) => {
+    setDocs((prev) =>
+      prev.map((d) =>
+        d.id === doc.id ? { ...d, featured: next } : next ? { ...d, featured: false } : d,
+      ),
+    )
+    try {
+      await saveCollectionDoc('services', doc.id, { featured: next })
+      toast.success(next ? `${doc.title} set as Featured` : 'Removed from featured')
+    } catch {
+      setDocs(initialDocs)
+      toast.error('Unable to update featured status')
+    }
+  }
+
+  const handleDropReorder = async (targetId: string) => {
+    if (!dragId || dragId === targetId) return
+    const fromIdx = docs.findIndex((d) => d.id === dragId)
+    const toIdx = docs.findIndex((d) => d.id === targetId)
+    if (fromIdx === -1 || toIdx === -1) return
+
+    const reordered = [...docs]
+    const [moved] = reordered.splice(fromIdx, 1)
+    reordered.splice(toIdx, 0, moved)
+    const withOrder = reordered.map((d, i) => ({ ...d, sortOrder: i + 1 }))
+    setDocs(withOrder)
+    setDragId(null)
+
+    try {
+      await Promise.all(
+        withOrder.map((d) => saveCollectionDoc('services', d.id, { sortOrder: d.sortOrder })),
+      )
+      toast.success('Service order saved')
+    } catch {
+      toast.error('Failed to save service order')
+    }
+  }
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     setSaving(true)
@@ -90,9 +142,10 @@ export function ServicesWorkspace({
         id: String(saved.id),
         slug: String(saved.slug),
       }
-      setDocs((prev) =>
-        editingId ? prev.map((d) => (d.id === editingId ? normalized : d)) : [normalized, ...prev],
-      )
+      setDocs((prev) => {
+        const base = form.featured ? prev.map((d) => ({ ...d, featured: false })) : prev
+        return editingId ? base.map((d) => (d.id === editingId ? normalized : d)) : [normalized, ...base]
+      })
       setDialogOpen(false)
       toast.success(editingId ? 'Service updated' : 'Service created')
     } catch (err) {
@@ -136,14 +189,25 @@ export function ServicesWorkspace({
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {docs.map((doc) => (
-            <Card key={doc.id} className="overflow-hidden flex flex-col justify-between">
+            <Card
+              key={doc.id}
+              draggable
+              onDragStart={() => setDragId(doc.id)}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={() => void handleDropReorder(doc.id)}
+              className={`overflow-hidden flex flex-col justify-between transition-all ${
+                doc.featured ? 'border-amber-400 ring-2 ring-amber-400/20' : ''
+              } ${dragId === doc.id ? 'opacity-50' : ''}`}
+            >
               <div>
                 <div className="relative h-40 w-full bg-zinc-100 overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={doc.heroImage} alt={doc.title} className="h-full w-full object-cover" />
                   <span
-                    className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-xs font-medium text-zinc-900 shadow-xs"
+                    title="Drag to reorder"
+                    className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-xs font-medium text-zinc-900 shadow-xs cursor-grab active:cursor-grabbing"
                   >
+                    <GripVertical className="h-3.5 w-3.5 text-zinc-500" />
                     <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: doc.accentColor }} />
                     /{doc.slug}
                   </span>
@@ -167,19 +231,31 @@ export function ServicesWorkspace({
               </div>
               <CardContent className="pt-0">
                 <div className="flex items-center justify-between border-t border-zinc-100 pt-3">
-                  <Button type="button" variant="outline" size="sm" onClick={() => openEdit(doc)}>
-                    <Pencil className="h-3.5 w-3.5" />
-                    Edit Service
-                  </Button>
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="text-red-600"
-                    onClick={() => void handleDelete(doc.id)}
+                    size="sm"
+                    variant={doc.featured ? 'default' : 'outline'}
+                    onClick={() => void toggleFeatured(doc, !doc.featured)}
+                    className={doc.featured ? 'bg-amber-500 text-white hover:bg-amber-600' : ''}
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Star className={`h-3.5 w-3.5 ${doc.featured ? 'fill-white' : ''}`} />
+                    Featured
                   </Button>
+                  <div className="flex items-center gap-1">
+                    <Button type="button" variant="outline" size="sm" onClick={() => openEdit(doc)}>
+                      <Pencil className="h-3.5 w-3.5" />
+                      Edit Service
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="text-red-600"
+                      onClick={() => void handleDelete(doc.id)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -199,6 +275,7 @@ export function ServicesWorkspace({
                 <TabsTrigger value="overview">Overview & Media</TabsTrigger>
                 <TabsTrigger value="metrics">Metrics & Deliverables</TabsTrigger>
                 <TabsTrigger value="process">Process & FAQs</TabsTrigger>
+                <TabsTrigger value="seo">SEO</TabsTrigger>
               </TabsList>
 
               <TabsContent value="overview" className="space-y-4">
@@ -250,11 +327,16 @@ export function ServicesWorkspace({
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <MediaPickerField
-                    label="Hero Image"
-                    accept="image"
-                    value={form.heroImage}
-                    onChange={(heroImage) => setForm((p) => ({ ...p, heroImage }))}
+                  <DynamicMediaField
+                    label="Hero Media"
+                    mediaType={form.heroMediaType}
+                    url={form.heroImage}
+                    allowYoutubeRedirect={form.allowYoutubeRedirect}
+                    onMediaTypeChange={(heroMediaType) => setForm((p) => ({ ...p, heroMediaType }))}
+                    onUrlChange={(heroImage) => setForm((p) => ({ ...p, heroImage }))}
+                    onAllowRedirectChange={(allowYoutubeRedirect) =>
+                      setForm((p) => ({ ...p, allowYoutubeRedirect }))
+                    }
                   />
                   <div className="space-y-1.5">
                     <Label htmlFor="svc-color">Accent Color</Label>
@@ -307,6 +389,37 @@ export function ServicesWorkspace({
                 <FaqListEditor
                   items={form.faqs}
                   onChange={(faqs) => setForm((p) => ({ ...p, faqs }))}
+                />
+              </TabsContent>
+
+              <TabsContent value="seo" className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label>SEO Title</Label>
+                    <Input
+                      placeholder="Optional custom meta title"
+                      value={form.seo.title}
+                      onChange={(e) => setForm((p) => ({ ...p, seo: { ...p.seo, title: e.target.value } }))}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>SEO Description</Label>
+                    <Input
+                      placeholder="Optional custom meta description"
+                      value={form.seo.description}
+                      onChange={(e) =>
+                        setForm((p) => ({ ...p, seo: { ...p.seo, description: e.target.value } }))
+                      }
+                    />
+                  </div>
+                </div>
+                <MediaPickerField
+                  label="Social Share Image (OG)"
+                  accept="image"
+                  value={form.seo.socialImage}
+                  onChange={(socialImage) =>
+                    setForm((p) => ({ ...p, seo: { ...p.seo, socialImage } }))
+                  }
                 />
               </TabsContent>
             </Tabs>

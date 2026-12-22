@@ -1,9 +1,10 @@
 'use client'
 
 import React, { useMemo, useState } from 'react'
-import { Pencil, Plus, Search, Sparkles, Trash2 } from 'lucide-react'
+import { GripVertical, Pencil, Plus, Search, Sparkles, Star, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { deleteCollectionDoc, saveCollectionDoc, slugify } from '../_lib/api'
+import { DynamicMediaField, type DynamicMediaType } from '../_components/DynamicMediaField'
 import { MediaPickerField } from '../_components/MediaPickerField'
 import {
   DeliverableListEditor,
@@ -28,6 +29,7 @@ export interface CaseStudyDoc {
   title: string
   client: string
   category: string
+  relatedServiceSlug: string
   year: string
   timeline: string
   tagline: string
@@ -36,6 +38,10 @@ export interface CaseStudyDoc {
   solution: string
   heroImage: string
   heroVideo?: string
+  heroMediaType: DynamicMediaType
+  allowYoutubeRedirect: boolean
+  featured: boolean
+  sortOrder: number
   accentColor?: string
   metrics: Array<{ label: string; value: string }>
   deliverables: Array<{ title: string; description: string }>
@@ -43,6 +49,7 @@ export interface CaseStudyDoc {
   gallery: Array<{ src: string; alt: string; caption?: string; type: 'image' | 'video' }>
   quote: { text: string; author: string; role: string }
   faqs: Array<{ question: string; answer: string }>
+  seo: { title: string; description: string; socialImage: string }
   cta: { heading: string; description: string; buttonText: string; href: string }
 }
 
@@ -58,6 +65,7 @@ const EMPTY_CASE_STUDY = (): Omit<CaseStudyDoc, 'id'> => ({
   title: '',
   client: '',
   category: 'Performance Marketing',
+  relatedServiceSlug: 'ppc',
   year: String(new Date().getFullYear()),
   timeline: '8 Weeks',
   tagline: '',
@@ -66,6 +74,10 @@ const EMPTY_CASE_STUDY = (): Omit<CaseStudyDoc, 'id'> => ({
   solution: '',
   heroImage: '/images/img1.jpg',
   heroVideo: '',
+  heroMediaType: 'image',
+  allowYoutubeRedirect: true,
+  featured: false,
+  sortOrder: 0,
   accentColor: '#171717',
   metrics: [],
   deliverables: [],
@@ -73,11 +85,12 @@ const EMPTY_CASE_STUDY = (): Omit<CaseStudyDoc, 'id'> => ({
   gallery: [],
   quote: { text: '', author: '', role: '' },
   faqs: [],
+  seo: { title: '', description: '', socialImage: '' },
   cta: {
     heading: 'Ready to scale your brand?',
     description: 'Let’s discuss your project requirements and growth targets.',
-    buttonText: 'Book a Discovery Call',
-    href: '/#contact',
+    buttonText: 'Book a Session',
+    href: '/one-on-one-session',
   },
 })
 
@@ -88,7 +101,10 @@ export function CaseStudiesWorkspace({
   initialDocs: CaseStudyDoc[]
   openNewOnMount?: boolean
 }) {
-  const [docs, setDocs] = useState<CaseStudyDoc[]>(initialDocs)
+  const [docs, setDocs] = useState<CaseStudyDoc[]>(() =>
+    [...initialDocs].sort((a, b) => a.sortOrder - b.sortOrder),
+  )
+  const [dragId, setDragId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [dialogOpen, setDialogOpen] = useState(openNewOnMount)
@@ -118,6 +134,44 @@ export function CaseStudiesWorkspace({
     setDialogOpen(true)
   }
 
+  const toggleFeatured = async (doc: CaseStudyDoc, next: boolean) => {
+    setDocs((prev) =>
+      prev.map((d) =>
+        d.id === doc.id ? { ...d, featured: next } : next ? { ...d, featured: false } : d,
+      ),
+    )
+    try {
+      await saveCollectionDoc('case-studies', doc.id, { featured: next })
+      toast.success(next ? `${doc.title} set as Featured` : 'Removed from featured')
+    } catch {
+      setDocs(initialDocs)
+      toast.error('Unable to update featured status')
+    }
+  }
+
+  const handleDropReorder = async (targetId: string) => {
+    if (!dragId || dragId === targetId) return
+    const fromIdx = docs.findIndex((d) => d.id === dragId)
+    const toIdx = docs.findIndex((d) => d.id === targetId)
+    if (fromIdx === -1 || toIdx === -1) return
+
+    const reordered = [...docs]
+    const [moved] = reordered.splice(fromIdx, 1)
+    reordered.splice(toIdx, 0, moved)
+    const withOrder = reordered.map((d, i) => ({ ...d, sortOrder: i + 1 }))
+    setDocs(withOrder)
+    setDragId(null)
+
+    try {
+      await Promise.all(
+        withOrder.map((d) => saveCollectionDoc('case-studies', d.id, { sortOrder: d.sortOrder })),
+      )
+      toast.success('Case study order saved')
+    } catch {
+      toast.error('Failed to save case study order')
+    }
+  }
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     setSaving(true)
@@ -128,9 +182,10 @@ export function CaseStudiesWorkspace({
       }
       const saved = await saveCollectionDoc<Record<string, unknown>>('case-studies', editingId, payload)
       const normalized: CaseStudyDoc = { ...form, id: String(saved.id), slug: String(saved.slug) }
-      setDocs((prev) =>
-        editingId ? prev.map((d) => (d.id === editingId ? normalized : d)) : [normalized, ...prev],
-      )
+      setDocs((prev) => {
+        const base = form.featured ? prev.map((d) => ({ ...d, featured: false })) : prev
+        return editingId ? base.map((d) => (d.id === editingId ? normalized : d)) : [normalized, ...base]
+      })
       setDialogOpen(false)
       toast.success(editingId ? 'Case study updated' : 'Case study created')
     } catch (err) {
@@ -182,12 +237,27 @@ export function CaseStudiesWorkspace({
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((doc) => (
-            <Card key={doc.id} className="overflow-hidden flex flex-col justify-between">
+            <Card
+              key={doc.id}
+              draggable
+              onDragStart={() => setDragId(doc.id)}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={() => void handleDropReorder(doc.id)}
+              className={`overflow-hidden flex flex-col justify-between transition-all ${
+                doc.featured ? 'border-amber-400 ring-2 ring-amber-400/20' : ''
+              } ${dragId === doc.id ? 'opacity-50' : ''}`}
+            >
               <div>
                 <div className="relative aspect-video w-full bg-zinc-100 overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={doc.heroImage} alt={doc.title} className="h-full w-full object-cover" />
-                  <Badge className="absolute left-3 top-3">Template {doc.template}</Badge>
+                  <span
+                    title="Drag to reorder"
+                    className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-xs font-medium text-zinc-900 shadow-xs cursor-grab active:cursor-grabbing"
+                  >
+                    <GripVertical className="h-3.5 w-3.5 text-zinc-500" />
+                    Template {doc.template}
+                  </span>
                   {doc.metrics[0] && (
                     <Badge variant="brand" className="absolute right-3 top-3">
                       {doc.metrics[0].value}
@@ -206,19 +276,31 @@ export function CaseStudiesWorkspace({
               </div>
               <CardContent className="pt-0">
                 <div className="flex items-center justify-between border-t border-zinc-100 pt-3">
-                  <Button type="button" variant="outline" size="sm" onClick={() => openEdit(doc)}>
-                    <Pencil className="h-3.5 w-3.5" />
-                    Edit
-                  </Button>
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="text-red-600"
-                    onClick={() => void handleDelete(doc.id)}
+                    size="sm"
+                    variant={doc.featured ? 'default' : 'outline'}
+                    onClick={() => void toggleFeatured(doc, !doc.featured)}
+                    className={doc.featured ? 'bg-amber-500 text-white hover:bg-amber-600' : ''}
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Star className={`h-3.5 w-3.5 ${doc.featured ? 'fill-white' : ''}`} />
+                    Featured
                   </Button>
+                  <div className="flex items-center gap-1">
+                    <Button type="button" variant="outline" size="sm" onClick={() => openEdit(doc)}>
+                      <Pencil className="h-3.5 w-3.5" />
+                      Edit
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="text-red-600"
+                      onClick={() => void handleDelete(doc.id)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -239,6 +321,7 @@ export function CaseStudiesWorkspace({
                 <TabsTrigger value="metrics">Metrics & Deliverables</TabsTrigger>
                 <TabsTrigger value="media">Process & Gallery</TabsTrigger>
                 <TabsTrigger value="cta">Quote, FAQs & CTA</TabsTrigger>
+                <TabsTrigger value="seo">SEO</TabsTrigger>
               </TabsList>
 
               <TabsContent value="story" className="space-y-4">
@@ -301,6 +384,21 @@ export function CaseStudiesWorkspace({
                     <Input required value={form.category} onChange={(e) => setForm((p) => ({ ...p, category: e.target.value }))} />
                   </div>
                   <div className="space-y-1.5">
+                    <Label>Related Service</Label>
+                    <Select
+                      value={form.relatedServiceSlug || 'web-design'}
+                      onValueChange={(relatedServiceSlug) => setForm((p) => ({ ...p, relatedServiceSlug }))}
+                    >
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="branding">Branding</SelectItem>
+                        <SelectItem value="web-design">Web Design</SelectItem>
+                        <SelectItem value="seo">SEO & Growth</SelectItem>
+                        <SelectItem value="ppc">PPC Advertising</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
                     <Label>Year</Label>
                     <Input required value={form.year} onChange={(e) => setForm((p) => ({ ...p, year: e.target.value }))} />
                   </div>
@@ -331,17 +429,25 @@ export function CaseStudiesWorkspace({
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <MediaPickerField
-                    label="Hero Image"
+                    label="Hero Fallback / Poster Image"
                     accept="image"
                     value={form.heroImage}
                     onChange={(heroImage) => setForm((p) => ({ ...p, heroImage }))}
                   />
-                  <MediaPickerField
-                    label="Hero Video (optional)"
-                    accept="video"
-                    value={form.heroVideo || ''}
-                    placeholder="/videos/p.mp4"
-                    onChange={(heroVideo) => setForm((p) => ({ ...p, heroVideo }))}
+                  <DynamicMediaField
+                    label="Hero Media (Image / Video / YouTube)"
+                    mediaType={form.heroMediaType}
+                    url={form.heroMediaType === 'image' ? form.heroImage : form.heroVideo || ''}
+                    allowYoutubeRedirect={form.allowYoutubeRedirect}
+                    onMediaTypeChange={(heroMediaType) => setForm((p) => ({ ...p, heroMediaType }))}
+                    onUrlChange={(url) =>
+                      setForm((p) =>
+                        p.heroMediaType === 'image' ? { ...p, heroImage: url } : { ...p, heroVideo: url },
+                      )
+                    }
+                    onAllowRedirectChange={(allowYoutubeRedirect) =>
+                      setForm((p) => ({ ...p, allowYoutubeRedirect }))
+                    }
                   />
                 </div>
               </TabsContent>
@@ -513,6 +619,37 @@ export function CaseStudiesWorkspace({
                     />
                   </div>
                 </div>
+              </TabsContent>
+
+              <TabsContent value="seo" className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label>SEO Title</Label>
+                    <Input
+                      placeholder="Optional custom meta title"
+                      value={form.seo.title}
+                      onChange={(e) => setForm((p) => ({ ...p, seo: { ...p.seo, title: e.target.value } }))}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>SEO Description</Label>
+                    <Input
+                      placeholder="Optional custom meta description"
+                      value={form.seo.description}
+                      onChange={(e) =>
+                        setForm((p) => ({ ...p, seo: { ...p.seo, description: e.target.value } }))
+                      }
+                    />
+                  </div>
+                </div>
+                <MediaPickerField
+                  label="Social Share Image (OG)"
+                  accept="image"
+                  value={form.seo.socialImage}
+                  onChange={(socialImage) =>
+                    setForm((p) => ({ ...p, seo: { ...p.seo, socialImage } }))
+                  }
+                />
               </TabsContent>
             </Tabs>
 

@@ -5,11 +5,29 @@ export type IndustryUpdateCategory =
   | "Systems & Cloud"
   | "Design & Culture";
 
-export type MediaKind = "image" | "video";
+export type MediaKind = "image" | "video" | "youtube";
+
+export type UpdateMonth =
+  | "January"
+  | "February"
+  | "March"
+  | "April"
+  | "May"
+  | "June"
+  | "July"
+  | "August"
+  | "September"
+  | "October"
+  | "November"
+  | "December";
 
 export interface IndustryUpdateItem {
   id: string;
   slug: string;
+  sortOrder?: number;
+  year?: string;
+  quarter?: "Q1" | "Q2" | "Q3" | "Q4";
+  month?: UpdateMonth;
   date: string;
   category: Exclude<IndustryUpdateCategory, "All">;
   source: string;
@@ -23,6 +41,7 @@ export interface IndustryUpdateItem {
     type: MediaKind;
     src: string;
     poster?: string;
+    allowYoutubeRedirect?: boolean;
     alt: string;
     caption: string;
   };
@@ -52,7 +71,7 @@ export const INDUSTRY_UPDATES: IndustryUpdateItem[] = [
     ],
     media: {
       type: "video",
-      src: "/videos/motion-reel-nov.mp4",
+      src: "/videos/p.mp4",
       poster: "/images/img7.jpg",
       alt: "Motion choreography and smooth interface transition study",
       caption: "Reel 01 — Fluid state transitions & scroll pacing study (Nov 2026)",
@@ -109,7 +128,7 @@ export const INDUSTRY_UPDATES: IndustryUpdateItem[] = [
     ],
     media: {
       type: "video",
-      src: "/videos/edge-pipeline-nov.mp4",
+      src: "/videos/p2.mp4",
       poster: "/images/img4.jpg",
       alt: "Streaming architecture and responsive media delivery preview",
       caption: "Reel 03 — Instant shell rendering & media delivery flow",

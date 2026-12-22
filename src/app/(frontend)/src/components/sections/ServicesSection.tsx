@@ -60,11 +60,14 @@ export default function ServicesSection() {
   const [services, setServices] = useState<ServiceItem[]>(SERVICES_DATA);
 
   useEffect(() => {
-    fetch("/api/services?limit=100&depth=1")
+    fetch("/api/services?limit=100&depth=1&sort=sortOrder")
       .then((response) => response.ok ? response.json() : Promise.reject(new Error(`CMS returned ${response.status}`)))
-      .then((payload: { docs?: Array<{ slug: string; title: string; description: string; subItems?: Array<{ item: string }>; heroImage: string }> }) => {
+      .then((payload: { docs?: Array<{ slug: string; title: string; description: string; subItems?: Array<{ item: string }>; heroImage: string; featured?: boolean }> }) => {
         if (!payload.docs?.length) return;
-        setServices(payload.docs.map((service) => ({
+        const sorted = [...payload.docs].sort(
+          (a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)),
+        );
+        setServices(sorted.map((service) => ({
           id: service.slug,
           title: service.title,
           description: service.description,
@@ -73,12 +76,13 @@ export default function ServicesSection() {
           imageAlt: `${service.title} preview`,
           href: `/services/${service.slug}`,
         })));
+        if (sorted[0]) setActiveId(sorted[0].slug);
       })
       .catch((error) => console.error("[CMS] Unable to load services:", error));
   }, []);
 
   return (
-    <section id="services" className="scroll-mt-5 relative w-full py-24 px-6 sm:px-12 lg:px-20 bg-var(--bg) text-black select-none">
+    <section id="services" className="scroll-mt-5 relative w-full py-20 sm:py-24 px-5 sm:px-12 lg:px-20 bg-(--bg) text-black select-none">
       
       {/* Top Pill Tag Header */}
       <div className="mb-16">

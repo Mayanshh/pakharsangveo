@@ -35,6 +35,7 @@ export interface DigitalProduct {
   category: Exclude<ProductCategory, "All">;
   badge?: string;
   featured?: boolean;
+  sortOrder?: number;
   title: string;
   subtitle: string;
   summary: string;
@@ -62,6 +63,11 @@ export interface DigitalProduct {
     role: string;
   };
   faqs: ProductFaq[];
+  seo?: {
+    title?: string;
+    description?: string;
+    socialImage?: string;
+  };
 }
 
 export function getProductPriceInRupees(price: string): number | null {

@@ -7,6 +7,8 @@ export const Blogs: CollectionConfig = {
   access: contentAccess,
   fields: [
     { name: 'slug', type: 'text', required: true, unique: true },
+    { name: 'template', type: 'number', min: 1, max: 3, defaultValue: 1 },
+    { name: 'sortOrder', type: 'number', defaultValue: 0 },
     { name: 'title', type: 'text', required: true },
     { name: 'excerpt', type: 'textarea', required: true },
     { name: 'category', type: 'text', required: true },
@@ -22,6 +24,15 @@ export const Blogs: CollectionConfig = {
         { slug: 'heading', fields: [{ name: 'text', type: 'text', required: true }] },
         { slug: 'quote', fields: [{ name: 'text', type: 'textarea', required: true }] },
         { slug: 'list', fields: [{ name: 'items', type: 'array', fields: [{ name: 'text', type: 'text', required: true }] }] },
+      ],
+    },
+    {
+      name: 'seo',
+      type: 'group',
+      fields: [
+        { name: 'title', type: 'text' },
+        { name: 'description', type: 'textarea' },
+        { name: 'socialImage', type: 'text' },
       ],
     },
   ],

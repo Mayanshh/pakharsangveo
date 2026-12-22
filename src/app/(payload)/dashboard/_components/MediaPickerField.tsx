@@ -1,7 +1,7 @@
 'use client'
 
-import React, { useCallback, useEffect, useState } from 'react'
-import { Check, Film, Image as ImageIcon, Search, Upload } from 'lucide-react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { Check, Film, FolderOpen, Image as ImageIcon, Loader2, Search, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
@@ -19,7 +19,12 @@ export interface MediaRecord {
 
 function isVideoUrl(url: string, mimeType?: string | null): boolean {
   if (mimeType?.startsWith('video/')) return true
-  return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url)
+  return /\.(mp4|webm|mov|m4v|ogg)(\?|$)/i.test(url)
+}
+
+function formatDefaultAlt(filename: string): string {
+  const base = filename.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim()
+  return base || 'Media asset'
 }
 
 export function MediaPickerField({
@@ -37,6 +42,8 @@ export function MediaPickerField({
   description?: string
   placeholder?: string
 }) {
+  const directFileInputRef = useRef<HTMLInputElement | null>(null)
+  const [localPreview, setLocalPreview] = useState<{ url: string; isVideo: boolean } | null>(null)
   const [open, setOpen] = useState(false)
   const [items, setItems] = useState<MediaRecord[]>([])
   const [loading, setLoading] = useState(false)
@@ -44,6 +51,17 @@ export function MediaPickerField({
   const [uploadFile, setUploadFile] = useState<File | null>(null)
   const [uploadAlt, setUploadAlt] = useState('')
   const [uploading, setUploading] = useState(false)
+
+  useEffect(() => {
+    return () => {
+      if (localPreview?.url) {
+        URL.revokeObjectURL(localPreview.url)
+      }
+    }
+  }, [localPreview])
+
+  const fileAccept =
+    accept === 'image' ? 'image/*' : accept === 'video' ? 'video/*' : 'image/*,video/*'
 
   const loadMedia = useCallback(async () => {
     setLoading(true)
@@ -59,11 +77,71 @@ export function MediaPickerField({
     }
   }, [])
 
-  useEffect(() => {
-    if (open) {
+  const handleOpenChange = (nextOpen: boolean) => {
+    setOpen(nextOpen)
+    if (nextOpen) {
       void loadMedia()
     }
-  }, [open, loadMedia])
+  }
+
+  const uploadAndAssignFile = async (file: File, customAlt?: string): Promise<boolean> => {
+    const blobUrl = URL.createObjectURL(file)
+    const fileIsVideo = file.type.startsWith('video/') || isVideoUrl(file.name, file.type)
+    setLocalPreview((prev) => {
+      if (prev?.url) URL.revokeObjectURL(prev.url)
+      return { url: blobUrl, isVideo: fileIsVideo }
+    })
+    setUploading(true)
+
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+      formData.append(
+        '_payload',
+        JSON.stringify({ alt: customAlt?.trim() || formatDefaultAlt(file.name) }),
+      )
+      const res = await fetch('/api/media', { method: 'POST', body: formData })
+      const data = (await res.json().catch(() => ({}))) as {
+        doc?: MediaRecord
+        errors?: Array<{ message?: string }>
+      }
+      if (!res.ok || !data.doc?.url) {
+        throw new Error(data.errors?.[0]?.message || 'Upload failed')
+      }
+
+      onChange(data.doc.url)
+      setItems((prev) => (data.doc ? [data.doc, ...prev] : prev))
+      setLocalPreview((prev) => {
+        if (prev?.url) URL.revokeObjectURL(prev.url)
+        return null
+      })
+      toast.success('Media added and saved to Media Library')
+      return true
+    } catch (err) {
+      setLocalPreview((prev) => {
+        if (prev?.url) URL.revokeObjectURL(prev.url)
+        return null
+      })
+      toast.error(err instanceof Error ? err.message : 'Upload failed')
+      return false
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const handleDirectFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    void uploadAndAssignFile(file)
+  }
+
+  const handleDropFile = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    const file = e.dataTransfer.files?.[0]
+    if (!file) return
+    void uploadAndAssignFile(file)
+  }
 
   const filteredItems = items.filter((item) => {
     const url = item.url || ''
@@ -79,74 +157,111 @@ export function MediaPickerField({
     )
   })
 
-  const handleUpload = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const handleModalUpload = async () => {
     if (!uploadFile) {
       toast.error('Select a file first')
       return
     }
-    setUploading(true)
-    try {
-      const formData = new FormData()
-      formData.append('file', uploadFile)
-      formData.append('_payload', JSON.stringify({ alt: uploadAlt.trim() || uploadFile.name }))
-      const res = await fetch('/api/media', { method: 'POST', body: formData })
-      const data = (await res.json().catch(() => ({}))) as { doc?: MediaRecord; errors?: Array<{ message?: string }> }
-      if (!res.ok || !data.doc?.url) {
-        throw new Error(data.errors?.[0]?.message || 'Upload failed')
-      }
-      toast.success('Media uploaded')
-      onChange(data.doc.url)
+    const ok = await uploadAndAssignFile(uploadFile, uploadAlt)
+    if (ok) {
       setUploadFile(null)
       setUploadAlt('')
       setOpen(false)
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Upload failed')
-    } finally {
-      setUploading(false)
     }
   }
 
-  const previewIsVideo = value ? isVideoUrl(value) : false
+  const displayUrl = localPreview?.url || value
+  const previewIsVideo = localPreview ? localPreview.isVideo : value ? isVideoUrl(value) : false
 
   return (
     <div className="space-y-2">
       <Label>{label}</Label>
+      <input
+        ref={directFileInputRef}
+        type="file"
+        accept={fileAccept}
+        className="hidden"
+        onChange={handleDirectFileChange}
+      />
+
       <div className="flex items-start gap-3">
-        <div className="relative flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-zinc-200 bg-zinc-100">
-          {value ? (
+        <div
+          onClick={() => !uploading && directFileInputRef.current?.click()}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={handleDropFile}
+          title="Click or drop a file to upload directly"
+          className="relative flex h-16 w-24 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-zinc-200 bg-zinc-100 transition-colors hover:border-[#FF6A13]"
+        >
+          {displayUrl ? (
             previewIsVideo ? (
-              <div className="flex flex-col items-center gap-1 text-[10px] font-medium text-zinc-600">
-                <Film className="h-5 w-5 text-[#FF6A13]" />
-                <span>Video</span>
-              </div>
+              <video
+                src={displayUrl}
+                muted
+                playsInline
+                preload="metadata"
+                className="h-full w-full object-cover"
+              />
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={value} alt={label} className="h-full w-full object-cover" />
+              <img src={displayUrl} alt={label} className="h-full w-full object-cover" />
             )
           ) : (
             <ImageIcon className="h-5 w-5 text-zinc-400" />
           )}
+
+          {uploading && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black/45 text-white">
+              <Loader2 className="h-5 w-5 animate-spin" />
+            </div>
+          )}
         </div>
 
         <div className="flex-1 space-y-2 min-w-0">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap sm:flex-nowrap gap-2">
             <Input
               value={value}
               onChange={(e) => onChange(e.target.value)}
-              placeholder={placeholder}
-              className="font-mono text-xs"
+              placeholder={uploading ? 'Uploading to Media Library…' : placeholder}
+              className="font-mono text-xs min-w-[140px]"
             />
-            <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)} className="shrink-0">
-              <ImageIcon className="h-4 w-4" />
-              Browse
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={uploading}
+              onClick={() => directFileInputRef.current?.click()}
+              className="shrink-0"
+            >
+              {uploading ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Uploading…
+                </>
+              ) : (
+                <>
+                  <Upload className="h-4 w-4" />
+                  Browse
+                </>
+              )}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={uploading}
+              onClick={() => handleOpenChange(true)}
+              className="shrink-0 text-zinc-600"
+              title="Choose from existing Media Library"
+            >
+              <FolderOpen className="h-4 w-4" />
+              Library
             </Button>
           </div>
           {description && <p className="text-xs text-zinc-500">{description}</p>}
         </div>
       </div>
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="max-w-3xl">
           <DialogHeader>
             <DialogTitle>Select or Upload Media</DialogTitle>
@@ -155,7 +270,7 @@ export function MediaPickerField({
           <Tabs defaultValue="library">
             <TabsList>
               <TabsTrigger value="library">Media Library ({items.length})</TabsTrigger>
-              <TabsTrigger value="upload">Upload New</TabsTrigger>
+              <TabsTrigger value="upload">Upload with Custom Alt</TabsTrigger>
             </TabsList>
 
             <TabsContent value="library" className="space-y-4">
@@ -196,7 +311,9 @@ export function MediaPickerField({
                         }`}
                       >
                         <div className="relative aspect-video w-full bg-zinc-100 flex items-center justify-center overflow-hidden">
-                          {vid ? (
+                          {vid && url ? (
+                            <video src={url} muted playsInline preload="metadata" className="h-full w-full object-cover" />
+                          ) : vid ? (
                             <Film className="h-7 w-7 text-zinc-500" />
                           ) : url ? (
                             // eslint-disable-next-line @next/next/no-img-element
@@ -220,35 +337,39 @@ export function MediaPickerField({
             </TabsContent>
 
             <TabsContent value="upload">
-              <form onSubmit={handleUpload} className="space-y-4 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4">
+              <div className="space-y-4 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="picker-file">Choose file</Label>
                   <Input
                     id="picker-file"
                     type="file"
-                    accept={accept === 'image' ? 'image/*' : accept === 'video' ? 'video/*' : 'image/*,video/*'}
+                    accept={fileAccept}
                     onChange={(e) => {
                       const f = e.target.files?.[0] ?? null
                       setUploadFile(f)
-                      if (f && !uploadAlt) setUploadAlt(f.name.replace(/\.[^.]+$/, ''))
+                      if (f && !uploadAlt) setUploadAlt(formatDefaultAlt(f.name))
                     }}
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="picker-alt">Alt text (required for accessibility)</Label>
+                  <Label htmlFor="picker-alt">Alt text</Label>
                   <Input
                     id="picker-alt"
-                    required
                     value={uploadAlt}
                     onChange={(e) => setUploadAlt(e.target.value)}
                     placeholder="Describe what this image or video shows"
                   />
                 </div>
-                <Button type="submit" variant="brand" disabled={uploading || !uploadFile}>
+                <Button
+                  type="button"
+                  variant="brand"
+                  disabled={uploading || !uploadFile}
+                  onClick={() => void handleModalUpload()}
+                >
                   <Upload className="h-4 w-4" />
                   {uploading ? 'Uploading…' : 'Upload & Select'}
                 </Button>
-              </form>
+              </div>
             </TabsContent>
           </Tabs>
         </DialogContent>

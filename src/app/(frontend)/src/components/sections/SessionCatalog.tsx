@@ -30,16 +30,17 @@ interface RazorpayCheckoutOptions {
   theme?: { color: string };
 }
 
-declare global {
-  interface Window {
-    Razorpay?: new (options: RazorpayCheckoutOptions) => { open: () => void };
-  }
+type SessionRazorpayCtor = new (options: RazorpayCheckoutOptions) => { open: () => void };
+
+function getSessionRazorpay(): SessionRazorpayCtor | undefined {
+  if (typeof window === "undefined") return undefined;
+  return (window as unknown as { Razorpay?: SessionRazorpayCtor }).Razorpay;
 }
 
 let razorpayScriptPromise: Promise<void> | null = null;
 
 function loadRazorpayScript(): Promise<void> {
-  if (window.Razorpay) return Promise.resolve();
+  if (getSessionRazorpay()) return Promise.resolve();
   if (razorpayScriptPromise) return razorpayScriptPromise;
 
   razorpayScriptPromise = new Promise((resolve, reject) => {
@@ -91,12 +92,13 @@ export default function SessionCatalog({
       }
 
       await loadRazorpayScript();
-      if (!window.Razorpay) {
+      const RazorpayCtor = getSessionRazorpay();
+      if (!RazorpayCtor) {
         throw new Error("Razorpay checkout could not be loaded. Please try again.");
       }
 
       let paymentSubmitted = false;
-      const checkout = new window.Razorpay({
+      const checkout = new RazorpayCtor({
         key: orderResult.keyId,
         amount: orderResult.amount,
         currency: orderResult.currency,

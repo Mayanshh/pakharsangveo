@@ -36,6 +36,15 @@ export const OneOnOneSessions: CollectionConfig = {
           : 'Enter the session length in whole minutes.',
     },
     { name: 'bestFor', type: 'text', required: true },
+    {
+      name: 'track',
+      type: 'select',
+      defaultValue: 'individual',
+      options: [
+        { label: '1:1 Individual', value: 'individual' },
+        { label: 'Business Strategy', value: 'business' },
+      ],
+    },
     { name: 'popular', type: 'checkbox', defaultValue: false },
     { name: 'active', type: 'checkbox', defaultValue: true },
     { name: 'sortOrder', type: 'number', defaultValue: 0 },
@@ -43,7 +52,7 @@ export const OneOnOneSessions: CollectionConfig = {
     {
       name: 'calendarUrl',
       type: 'text',
-      admin: { description: 'Cal.com event URL for this session. The visitor is sent here after payment is verified.' },
+      admin: { description: 'Optional custom session link (handled by the in-house booking engine by default).' },
     },
   ],
 }

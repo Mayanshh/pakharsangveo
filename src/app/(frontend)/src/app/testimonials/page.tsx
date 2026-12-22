@@ -53,7 +53,7 @@ export default function TestimonialsPage() {
   const [testimonials, setTestimonials] = useState<Testimonial[]>(TESTIMONIALS);
 
   useEffect(() => {
-    fetch("/api/testimonials?limit=100&depth=1")
+    fetch("/api/testimonials?limit=100&depth=1&sort=sortOrder")
       .then((response) => response.ok ? response.json() : Promise.reject(new Error(`CMS returned ${response.status}`)))
       .then((payload: { docs?: Array<Testimonial & { testimonialId: string }> }) => {
         if (payload.docs?.length) {
@@ -272,10 +272,18 @@ export default function TestimonialsPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
           {gridItems.map((item) => {
             const isExpanded = expandedId === item.id;
+            const isDark = item.template === 2;
+            const isMetricFirst = item.template === 3;
             return (
               <article
                 key={item.id}
-                className="group min-w-0 rounded-3xl bg-white border border-neutral-200/90 hover:border-neutral-400 transition-all duration-300 flex flex-col justify-between overflow-hidden shadow-sm hover:shadow-xl"
+                className={`group min-w-0 rounded-3xl border transition-all duration-300 flex flex-col justify-between overflow-hidden shadow-sm hover:shadow-xl ${
+                  isDark
+                    ? "bg-[#121212] text-white border-neutral-800 hover:border-neutral-600"
+                    : isMetricFirst
+                      ? "bg-lime-300/25 text-neutral-950 border-lime-400/60 hover:border-neutral-900"
+                      : "bg-white text-neutral-900 border-neutral-200/90 hover:border-neutral-400"
+                }`}
               >
                 <div>
                   <div className="relative aspect-16/10 w-full overflow-hidden bg-neutral-900">
@@ -291,16 +299,16 @@ export default function TestimonialsPage() {
                   </div>
 
                   <div className="p-6 sm:p-7 flex flex-col gap-4">
-                    <div className="flex items-baseline justify-between gap-2 pb-4 border-b border-neutral-100">
-                      <span className="text-3xl font-semibold tracking-tight text-neutral-950">
+                    <div className={`flex items-baseline justify-between gap-2 pb-4 border-b ${isDark ? "border-neutral-800" : "border-neutral-100"}`}>
+                      <span className={`text-3xl font-semibold tracking-tight ${isDark ? "text-lime-300" : "text-neutral-950"}`}>
                         {item.metricValue}
                       </span>
-                      <span className="text-[11px] font-mono uppercase tracking-wider text-neutral-500 text-right">
+                      <span className={`text-[11px] font-mono uppercase tracking-wider text-right ${isDark ? "text-neutral-400" : "text-neutral-500"}`}>
                         {item.metricLabel}
                       </span>
                     </div>
 
-                    <p className="text-base text-neutral-700 leading-relaxed break-words">
+                    <p className={`text-base leading-relaxed break-words ${isDark ? "text-neutral-200" : "text-neutral-700"}`}>
                       “{item.quote}”
                     </p>
 
@@ -310,7 +318,7 @@ export default function TestimonialsPage() {
                         setExpandedId(isExpanded ? null : item.id)
                       }
                       aria-expanded={isExpanded}
-                      className="w-fit text-xs font-mono uppercase tracking-wider text-neutral-500 hover:text-neutral-950 transition-colors cursor-pointer"
+                      className={`w-fit text-xs font-mono uppercase tracking-wider transition-colors cursor-pointer ${isDark ? "text-neutral-400 hover:text-white" : "text-neutral-500 hover:text-neutral-950"}`}
                     >
                       {isExpanded
                         ? `− ${copy?.hideScopeLabel ?? "Hide Scope"}`
@@ -318,7 +326,7 @@ export default function TestimonialsPage() {
                     </button>
 
                     {isExpanded && (
-                      <div className="p-3.5 rounded-2xl bg-neutral-100/90 border border-neutral-200/80 text-xs text-neutral-700 leading-relaxed flex flex-col gap-1">
+                      <div className={`p-3.5 rounded-2xl border text-xs leading-relaxed flex flex-col gap-1 ${isDark ? "bg-neutral-900 border-neutral-800 text-neutral-300" : "bg-neutral-100/90 border-neutral-200/80 text-neutral-700"}`}>
                         <span className="font-mono uppercase tracking-wider text-neutral-500">
                           {item.timeframe}
                         </span>
@@ -338,10 +346,10 @@ export default function TestimonialsPage() {
                     />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-neutral-950 truncate">
+                    <p className={`text-sm font-semibold truncate ${isDark ? "text-white" : "text-neutral-950"}`}>
                       {item.name}
                     </p>
-                    <p className="text-xs text-neutral-500 truncate">
+                    <p className={`text-xs truncate ${isDark ? "text-neutral-400" : "text-neutral-500"}`}>
                       {item.role} · {item.company}
                     </p>
                   </div>

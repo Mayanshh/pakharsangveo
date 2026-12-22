@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import Image from "next/image";
+import { DynamicMedia } from "@/components/ui/DynamicMedia";
 import Link from "next/link";
-import { CASE_STUDIES, type CaseStudy } from "@/data/CaseStudies";
+import { CASE_STUDIES, resolveRelatedServiceSlug, type CaseStudy } from "@/data/CaseStudies";
 import { useSiteContent } from "@/components/providers/SiteContentProvider";
 
 interface TemplateProps {
@@ -18,6 +18,7 @@ export default function TemplateThreeDarkNarrative({
   const details = useSiteContent()?.pageCopy?.details;
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
+  const relatedService = resolveRelatedServiceSlug(caseStudy);
   const otherCaseStudies = (caseStudies ?? CASE_STUDIES).filter(
     (item) => item.slug !== caseStudy.slug
   ).slice(0, 3);
@@ -63,29 +64,34 @@ export default function TemplateThreeDarkNarrative({
           <p className="text-xl sm:text-3xl text-neutral-300 font-normal leading-snug max-w-4xl">
             {caseStudy.tagline}
           </p>
+          <div className="pt-2">
+            <Link
+              href={`/services/${relatedService.slug}`}
+              className="inline-flex w-fit items-center gap-2 rounded-full bg-lime-300 px-5 py-3 text-xs font-semibold uppercase tracking-widest text-neutral-950 transition-colors hover:bg-white"
+            >
+              <span>Explore {relatedService.label} Service</span>
+              <span aria-hidden="true">→</span>
+            </Link>
+          </div>
         </div>
 
         <div className="relative mt-14 w-full aspect-21/9 min-h-80 sm:min-h-125 rounded-3xl overflow-hidden bg-neutral-950 border border-neutral-800 shadow-2xl">
-          {caseStudy.heroVideo ? (
-            <video
-              src={caseStudy.heroVideo}
-              poster={caseStudy.heroImage}
-              autoPlay
-              loop
-              muted
-              playsInline
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <Image
-              src={caseStudy.heroImage}
-              alt={caseStudy.title}
-              fill
-              priority
-              sizes="100vw"
-              className="object-cover object-center"
-            />
-          )}
+          <DynamicMedia
+            mediaType={caseStudy.heroMediaType}
+            src={
+              caseStudy.heroMediaType === "youtube" || caseStudy.heroMediaType === "video"
+                ? caseStudy.heroVideo || caseStudy.heroImage
+                : caseStudy.heroImage
+            }
+            poster={caseStudy.heroImage}
+            alt={caseStudy.title}
+            allowYoutubeRedirect={caseStudy.allowYoutubeRedirect !== false}
+            autoPlay={caseStudy.heroMediaType === "video"}
+            controls={caseStudy.heroMediaType !== "video"}
+            priority
+            sizes="100vw"
+            className="w-full h-full object-cover object-center"
+          />
         </div>
       </section>
 
@@ -241,12 +247,11 @@ export default function TemplateThreeDarkNarrative({
                   className="group flex flex-col gap-5"
                 >
                   <div className="relative aspect-4/3 rounded-2xl overflow-hidden bg-neutral-900">
-                    <Image
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
                       src={item.heroImage}
                       alt={item.title}
-                      fill
-                      sizes="(max-width: 768px) 100vw, 33vw"
-                      className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105"
+                      className="w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105"
                     />
                   </div>
                   <p className="text-sm text-neutral-400">

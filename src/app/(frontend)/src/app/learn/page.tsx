@@ -16,7 +16,7 @@ export default function LearnProductsPage() {
   const [products, setProducts] = useState<DigitalProduct[]>(PRODUCTS);
 
   useEffect(() => {
-    fetch("/api/products?limit=100&depth=1")
+    fetch("/api/products?limit=100&depth=1&sort=sortOrder")
       .then((response) => response.ok ? response.json() : Promise.reject(new Error(`CMS returned ${response.status}`)))
       .then((payload: { docs?: Array<Record<string, unknown>> }) => {
         if (!payload.docs?.length) return;

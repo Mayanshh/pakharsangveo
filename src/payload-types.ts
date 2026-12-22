@@ -79,6 +79,7 @@ export interface Config {
     faqs: Faq;
     'one-on-one-sessions': OneOnOneSession;
     'one-on-one-bookings': OneOnOneBooking;
+    pages: Page;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -98,6 +99,7 @@ export interface Config {
     faqs: FaqsSelect<false> | FaqsSelect<true>;
     'one-on-one-sessions': OneOnOneSessionsSelect<false> | OneOnOneSessionsSelect<true>;
     'one-on-one-bookings': OneOnOneBookingsSelect<false> | OneOnOneBookingsSelect<true>;
+    pages: PagesSelect<false> | PagesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -109,9 +111,11 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     'site-settings': SiteSetting;
+    'booking-settings': BookingSetting;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    'booking-settings': BookingSettingsSelect<false> | BookingSettingsSelect<true>;
   };
   locale: null;
   widgets: {
@@ -199,6 +203,8 @@ export interface Media {
 export interface Blog {
   id: string;
   slug: string;
+  template?: number | null;
+  sortOrder?: number | null;
   title: string;
   excerpt: string;
   category: string;
@@ -239,6 +245,11 @@ export interface Blog {
           }
       )[]
     | null;
+  seo?: {
+    title?: string | null;
+    description?: string | null;
+    socialImage?: string | null;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -259,6 +270,10 @@ export interface Service {
       }[]
     | null;
   heroImage: string;
+  heroMediaType?: ('image' | 'video' | 'youtube') | null;
+  allowYoutubeRedirect?: boolean | null;
+  featured?: boolean | null;
+  sortOrder?: number | null;
   accentColor: string;
   metrics?:
     | {
@@ -289,6 +304,11 @@ export interface Service {
         id?: string | null;
       }[]
     | null;
+  seo?: {
+    title?: string | null;
+    description?: string | null;
+    socialImage?: string | null;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -302,6 +322,7 @@ export interface Product {
   category: 'Guides' | 'Playbooks' | 'Templates' | 'Courses' | 'Mentorship';
   badge?: string | null;
   featured?: boolean | null;
+  sortOrder?: number | null;
   title: string;
   subtitle: string;
   summary: string;
@@ -372,6 +393,11 @@ export interface Product {
         id?: string | null;
       }[]
     | null;
+  seo?: {
+    title?: string | null;
+    description?: string | null;
+    socialImage?: string | null;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -386,6 +412,10 @@ export interface CaseStudy {
   title: string;
   client: string;
   category: string;
+  /**
+   * Slug of the related service page (e.g. branding, web-design, seo, ppc).
+   */
+  relatedServiceSlug?: string | null;
   year: string;
   timeline: string;
   tagline: string;
@@ -394,6 +424,10 @@ export interface CaseStudy {
   solution: string;
   heroImage: string;
   heroVideo?: string | null;
+  heroMediaType?: ('image' | 'video' | 'youtube') | null;
+  allowYoutubeRedirect?: boolean | null;
+  featured?: boolean | null;
+  sortOrder?: number | null;
   accentColor?: string | null;
   metrics?:
     | {
@@ -444,6 +478,11 @@ export interface CaseStudy {
     buttonText: string;
     href: string;
   };
+  seo?: {
+    title?: string | null;
+    description?: string | null;
+    socialImage?: string | null;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -457,6 +496,7 @@ export interface FreeResource {
   category: 'Guides' | 'Templates' | 'Starter Kits' | 'Checklists';
   badge?: string | null;
   featured?: boolean | null;
+  sortOrder?: number | null;
   title: string;
   subtitle: string;
   summary: string;
@@ -521,6 +561,11 @@ export interface FreeResource {
         id?: string | null;
       }[]
     | null;
+  seo?: {
+    title?: string | null;
+    description?: string | null;
+    socialImage?: string | null;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -531,6 +576,7 @@ export interface FreeResource {
 export interface Testimonial {
   id: string;
   testimonialId: string;
+  template?: number | null;
   track: 'growth' | 'mentorship';
   name: string;
   role: string;
@@ -545,6 +591,7 @@ export interface Testimonial {
   tag: string;
   timeframe: string;
   featured?: boolean | null;
+  sortOrder?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -556,6 +603,24 @@ export interface IndustryUpdate {
   id: string;
   updateId: string;
   slug: string;
+  year?: string | null;
+  quarter?: ('Q1' | 'Q2' | 'Q3' | 'Q4') | null;
+  month?:
+    | (
+        | 'January'
+        | 'February'
+        | 'March'
+        | 'April'
+        | 'May'
+        | 'June'
+        | 'July'
+        | 'August'
+        | 'September'
+        | 'October'
+        | 'November'
+        | 'December'
+      )
+    | null;
   date: string;
   category: 'Frontend & Motion' | 'AI & Tooling' | 'Systems & Cloud' | 'Design & Culture';
   source: string;
@@ -576,13 +641,15 @@ export interface IndustryUpdate {
       }[]
     | null;
   media: {
-    type: 'image' | 'video';
+    type: 'image' | 'video' | 'youtube';
     src: string;
     poster?: string | null;
+    allowYoutubeRedirect?: boolean | null;
     alt: string;
     caption: string;
   };
   externalUrl?: string | null;
+  sortOrder?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -612,6 +679,7 @@ export interface OneOnOneSession {
   priceInRupees: number;
   durationMinutes: number;
   bestFor: string;
+  track?: ('individual' | 'business') | null;
   popular?: boolean | null;
   active?: boolean | null;
   sortOrder?: number | null;
@@ -622,28 +690,116 @@ export interface OneOnOneSession {
       }[]
     | null;
   /**
-   * Cal.com event URL for this session. The visitor is sent here after payment is verified.
+   * Optional custom session link (handled by the in-house booking engine by default).
    */
   calendarUrl?: string | null;
   updatedAt: string;
   createdAt: string;
 }
 /**
- * Payment-confirmed 1:1 session bookings. Calendar times are booked in Cal.com.
+ * In-house 1:1 & Business session bookings, payments, intake details, and notification logs.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "one-on-one-bookings".
  */
 export interface OneOnOneBooking {
   id: string;
+  bookingReference?: string | null;
+  track: 'individual' | 'business';
   sessionSlug: string;
   sessionTitle: string;
   priceInRupees: number;
   durationMinutes: number;
+  scheduledDate?: string | null;
+  startTime?: string | null;
+  endTime?: string | null;
+  timezone?: string | null;
+  visitorTimezone?: string | null;
+  customerName?: string | null;
+  customerEmail?: string | null;
+  customerPhone?: string | null;
+  companyName?: string | null;
+  websiteUrl?: string | null;
+  intakeData?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   razorpayOrderId: string;
-  razorpayPaymentId: string;
+  razorpayPaymentId?: string | null;
+  holdExpiresAt?: string | null;
   calendarUrl?: string | null;
-  status: 'paid' | 'scheduled' | 'cancelled';
+  meetingLink?: string | null;
+  managerNotes?: string | null;
+  manageToken?: string | null;
+  notificationLog?:
+    | {
+        channel: 'email' | 'whatsapp';
+        status: 'sent' | 'queued' | 'failed';
+        sentAt: string;
+        detail?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  status: 'pending_hold' | 'paid' | 'confirmed' | 'scheduled' | 'completed' | 'rescheduled' | 'cancelled' | 'no_show';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages".
+ */
+export interface Page {
+  id: string;
+  slug: string;
+  title: string;
+  /**
+   * Public route path, e.g. /about, /blog, /case-studies, /updates
+   */
+  routePath: string;
+  enabled?: boolean | null;
+  sortOrder?: number | null;
+  template?: number | null;
+  hero?: {
+    eyebrow?: string | null;
+    heading?: string | null;
+    subheading?: string | null;
+    ctaLabel?: string | null;
+    ctaHref?: string | null;
+  };
+  sections?:
+    | {
+        sectionKey: string;
+        heading: string;
+        body?: string | null;
+        layout?: ('default' | 'dark' | 'lime' | 'split') | null;
+        enabled?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  faqEnabled?: boolean | null;
+  faqHeading?: string | null;
+  faqs?:
+    | {
+        question: string;
+        answer: string;
+        id?: string | null;
+      }[]
+    | null;
+  customCodeEnabled?: boolean | null;
+  /**
+   * Custom HTML + Tailwind CSS snippet generated with the AI prompt.
+   */
+  customCode?: string | null;
+  seo?: {
+    title?: string | null;
+    description?: string | null;
+    socialImage?: string | null;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -718,6 +874,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'one-on-one-bookings';
         value: string | OneOnOneBooking;
+      } | null)
+    | ({
+        relationTo: 'pages';
+        value: string | Page;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -809,6 +969,8 @@ export interface MediaSelect<T extends boolean = true> {
  */
 export interface BlogsSelect<T extends boolean = true> {
   slug?: T;
+  template?: T;
+  sortOrder?: T;
   title?: T;
   excerpt?: T;
   category?: T;
@@ -853,6 +1015,13 @@ export interface BlogsSelect<T extends boolean = true> {
               blockName?: T;
             };
       };
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        socialImage?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }
@@ -872,6 +1041,10 @@ export interface ServicesSelect<T extends boolean = true> {
         id?: T;
       };
   heroImage?: T;
+  heroMediaType?: T;
+  allowYoutubeRedirect?: T;
+  featured?: T;
+  sortOrder?: T;
   accentColor?: T;
   metrics?:
     | T
@@ -902,6 +1075,13 @@ export interface ServicesSelect<T extends boolean = true> {
         answer?: T;
         id?: T;
       };
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        socialImage?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }
@@ -914,6 +1094,7 @@ export interface ProductsSelect<T extends boolean = true> {
   category?: T;
   badge?: T;
   featured?: T;
+  sortOrder?: T;
   title?: T;
   subtitle?: T;
   summary?: T;
@@ -988,6 +1169,13 @@ export interface ProductsSelect<T extends boolean = true> {
         answer?: T;
         id?: T;
       };
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        socialImage?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1001,6 +1189,7 @@ export interface CaseStudiesSelect<T extends boolean = true> {
   title?: T;
   client?: T;
   category?: T;
+  relatedServiceSlug?: T;
   year?: T;
   timeline?: T;
   tagline?: T;
@@ -1009,6 +1198,10 @@ export interface CaseStudiesSelect<T extends boolean = true> {
   solution?: T;
   heroImage?: T;
   heroVideo?: T;
+  heroMediaType?: T;
+  allowYoutubeRedirect?: T;
+  featured?: T;
+  sortOrder?: T;
   accentColor?: T;
   metrics?:
     | T
@@ -1063,6 +1256,13 @@ export interface CaseStudiesSelect<T extends boolean = true> {
         buttonText?: T;
         href?: T;
       };
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        socialImage?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1075,6 +1275,7 @@ export interface FreeResourcesSelect<T extends boolean = true> {
   category?: T;
   badge?: T;
   featured?: T;
+  sortOrder?: T;
   title?: T;
   subtitle?: T;
   summary?: T;
@@ -1141,6 +1342,13 @@ export interface FreeResourcesSelect<T extends boolean = true> {
         answer?: T;
         id?: T;
       };
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        socialImage?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1150,6 +1358,7 @@ export interface FreeResourcesSelect<T extends boolean = true> {
  */
 export interface TestimonialsSelect<T extends boolean = true> {
   testimonialId?: T;
+  template?: T;
   track?: T;
   name?: T;
   role?: T;
@@ -1164,6 +1373,7 @@ export interface TestimonialsSelect<T extends boolean = true> {
   tag?: T;
   timeframe?: T;
   featured?: T;
+  sortOrder?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1174,6 +1384,9 @@ export interface TestimonialsSelect<T extends boolean = true> {
 export interface IndustryUpdatesSelect<T extends boolean = true> {
   updateId?: T;
   slug?: T;
+  year?: T;
+  quarter?: T;
+  month?: T;
   date?: T;
   category?: T;
   source?: T;
@@ -1199,10 +1412,12 @@ export interface IndustryUpdatesSelect<T extends boolean = true> {
         type?: T;
         src?: T;
         poster?: T;
+        allowYoutubeRedirect?: T;
         alt?: T;
         caption?: T;
       };
   externalUrl?: T;
+  sortOrder?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1230,6 +1445,7 @@ export interface OneOnOneSessionsSelect<T extends boolean = true> {
   priceInRupees?: T;
   durationMinutes?: T;
   bestFor?: T;
+  track?: T;
   popular?: T;
   active?: T;
   sortOrder?: T;
@@ -1248,14 +1464,91 @@ export interface OneOnOneSessionsSelect<T extends boolean = true> {
  * via the `definition` "one-on-one-bookings_select".
  */
 export interface OneOnOneBookingsSelect<T extends boolean = true> {
+  bookingReference?: T;
+  track?: T;
   sessionSlug?: T;
   sessionTitle?: T;
   priceInRupees?: T;
   durationMinutes?: T;
+  scheduledDate?: T;
+  startTime?: T;
+  endTime?: T;
+  timezone?: T;
+  visitorTimezone?: T;
+  customerName?: T;
+  customerEmail?: T;
+  customerPhone?: T;
+  companyName?: T;
+  websiteUrl?: T;
+  intakeData?: T;
   razorpayOrderId?: T;
   razorpayPaymentId?: T;
+  holdExpiresAt?: T;
   calendarUrl?: T;
+  meetingLink?: T;
+  managerNotes?: T;
+  manageToken?: T;
+  notificationLog?:
+    | T
+    | {
+        channel?: T;
+        status?: T;
+        sentAt?: T;
+        detail?: T;
+        id?: T;
+      };
   status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages_select".
+ */
+export interface PagesSelect<T extends boolean = true> {
+  slug?: T;
+  title?: T;
+  routePath?: T;
+  enabled?: T;
+  sortOrder?: T;
+  template?: T;
+  hero?:
+    | T
+    | {
+        eyebrow?: T;
+        heading?: T;
+        subheading?: T;
+        ctaLabel?: T;
+        ctaHref?: T;
+      };
+  sections?:
+    | T
+    | {
+        sectionKey?: T;
+        heading?: T;
+        body?: T;
+        layout?: T;
+        enabled?: T;
+        id?: T;
+      };
+  faqEnabled?: T;
+  faqHeading?: T;
+  faqs?:
+    | T
+    | {
+        question?: T;
+        answer?: T;
+        id?: T;
+      };
+  customCodeEnabled?: T;
+  customCode?: T;
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        socialImage?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1346,6 +1639,7 @@ export interface SiteSetting {
         section:
           | 'hero'
           | 'portraitHero'
+          | 'clientLogosMarquee'
           | 'floatingVideo'
           | 'about'
           | 'learning'
@@ -1418,6 +1712,12 @@ export interface SiteSetting {
           id?: string | null;
         }[]
       | null;
+    disciplinesMarquee?:
+      | {
+          label: string;
+          id?: string | null;
+        }[]
+      | null;
   };
   about?: {
     introSegments?:
@@ -1461,7 +1761,7 @@ export interface SiteSetting {
   };
   booking?: {
     /**
-     * Cal.com event URL for brand-service discovery calls.
+     * Optional booking destination path for brand-service sessions (defaults to /one-on-one-session).
      */
     brandCallUrl?: string | null;
   };
@@ -1473,6 +1773,33 @@ export interface SiteSetting {
       readUpdateLabel?: string | null;
       resultsButtonLabel?: string | null;
       resultsButtonHref?: string | null;
+      learnEyebrow?: string | null;
+      learnHeading?: string | null;
+      learnButtonLabel?: string | null;
+      learnButtonHref?: string | null;
+    };
+    learnLanding?: {
+      eyebrow?: string | null;
+      heading?: string | null;
+      description?: string | null;
+      browseLabel?: string | null;
+    };
+    oneOnOneSessions?: {
+      backLinkLabel?: string | null;
+      eyebrow?: string | null;
+      heading?: string | null;
+      description?: string | null;
+      brandsEyebrow?: string | null;
+      brandsHeading?: string | null;
+      brandsDescription?: string | null;
+      brandsButtonLabel?: string | null;
+    };
+    marketingCalculators?: {
+      backLinkLabel?: string | null;
+      eyebrow?: string | null;
+      heading?: string | null;
+      description?: string | null;
+      disclaimer?: string | null;
     };
     services?: {
       heading?: string | null;
@@ -1594,6 +1921,7 @@ export interface SiteSetting {
     };
   };
   marqueeText?: string | null;
+  secondaryMarqueeText?: string | null;
   resultsHeading?: string | null;
   seo?: {
     siteTitle?: string | null;
@@ -1622,7 +1950,10 @@ export interface SiteSetting {
             | 'freeResources'
             | 'freeResourceDetail'
             | 'testimonials'
-            | 'updates';
+            | 'updates'
+            | 'updatesQuarter'
+            | 'updatesMonth'
+            | 'marketingCalculators';
           title?: string | null;
           description?: string | null;
           socialImage?: string | null;
@@ -1667,6 +1998,155 @@ export interface SiteSetting {
           id?: string | null;
         }[]
       | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "booking-settings".
+ */
+export interface BookingSetting {
+  id: string;
+  tracks: {
+    individual?: {
+      enabled?: boolean | null;
+      label?: string | null;
+      eyebrow?: string | null;
+      description?: string | null;
+      durations?:
+        | {
+            minutes: number;
+            label: string;
+            priceInRupees: number;
+            popular?: boolean | null;
+            enabled?: boolean | null;
+            id?: string | null;
+          }[]
+        | null;
+      formHeading?: string | null;
+      customQuestions?:
+        | {
+            key: string;
+            label: string;
+            type?: ('text' | 'textarea' | 'url') | null;
+            required?: boolean | null;
+            placeholder?: string | null;
+            id?: string | null;
+          }[]
+        | null;
+    };
+    business: {
+      enabled?: boolean | null;
+      label?: string | null;
+      eyebrow?: string | null;
+      description?: string | null;
+      durationMinutes: number;
+      priceInRupees: number;
+      restrictHours?: boolean | null;
+      businessStartTime?: string | null;
+      businessEndTime?: string | null;
+      businessWeekdaysOnly?: boolean | null;
+      formHeading?: string | null;
+      customQuestions?:
+        | {
+            key: string;
+            label: string;
+            type?: ('text' | 'textarea' | 'url') | null;
+            required?: boolean | null;
+            placeholder?: string | null;
+            id?: string | null;
+          }[]
+        | null;
+    };
+  };
+  availability?: {
+    timezone?: string | null;
+    slotStepMinutes?: number | null;
+    bufferBeforeMinutes?: number | null;
+    bufferAfterMinutes?: number | null;
+    minNoticeHours?: number | null;
+    maxAdvanceDays?: number | null;
+    maxBookingsPerDay?: number | null;
+    holdDurationMinutes?: number | null;
+    blockWeekends?: boolean | null;
+    weeklyHours?: {
+      monday?: {
+        enabled?: boolean | null;
+        startTime?: string | null;
+        endTime?: string | null;
+        breakStart?: string | null;
+        breakEnd?: string | null;
+      };
+      tuesday?: {
+        enabled?: boolean | null;
+        startTime?: string | null;
+        endTime?: string | null;
+        breakStart?: string | null;
+        breakEnd?: string | null;
+      };
+      wednesday?: {
+        enabled?: boolean | null;
+        startTime?: string | null;
+        endTime?: string | null;
+        breakStart?: string | null;
+        breakEnd?: string | null;
+      };
+      thursday?: {
+        enabled?: boolean | null;
+        startTime?: string | null;
+        endTime?: string | null;
+        breakStart?: string | null;
+        breakEnd?: string | null;
+      };
+      friday?: {
+        enabled?: boolean | null;
+        startTime?: string | null;
+        endTime?: string | null;
+        breakStart?: string | null;
+        breakEnd?: string | null;
+      };
+      saturday?: {
+        enabled?: boolean | null;
+        startTime?: string | null;
+        endTime?: string | null;
+        breakStart?: string | null;
+        breakEnd?: string | null;
+      };
+      sunday?: {
+        enabled?: boolean | null;
+        startTime?: string | null;
+        endTime?: string | null;
+        breakStart?: string | null;
+        breakEnd?: string | null;
+      };
+    };
+  };
+  blackouts?:
+    | {
+        title: string;
+        type: 'full_day' | 'time_range' | 'date_range';
+        startDate: string;
+        endDate?: string | null;
+        startTime?: string | null;
+        endTime?: string | null;
+        active?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  notifications?: {
+    defaultMeetingLink?: string | null;
+    adminEmail?: string | null;
+    fromName?: string | null;
+    replyTo?: string | null;
+    emailEnabled?: boolean | null;
+    sendEmailConfirmation?: boolean | null;
+    includeIcsAttachment?: boolean | null;
+    emailSubjectTemplate?: string | null;
+    whatsappEnabled?: boolean | null;
+    adminWhatsapp?: string | null;
+    whatsappWebhookUrl?: string | null;
+    whatsappTemplate?: string | null;
   };
   updatedAt?: string | null;
   createdAt?: string | null;
@@ -1764,6 +2244,12 @@ export interface SiteSettingsSelect<T extends boolean = true> {
               logoUrl?: T;
               id?: T;
             };
+        disciplinesMarquee?:
+          | T
+          | {
+              label?: T;
+              id?: T;
+            };
       };
   about?:
     | T
@@ -1826,6 +2312,39 @@ export interface SiteSettingsSelect<T extends boolean = true> {
               readUpdateLabel?: T;
               resultsButtonLabel?: T;
               resultsButtonHref?: T;
+              learnEyebrow?: T;
+              learnHeading?: T;
+              learnButtonLabel?: T;
+              learnButtonHref?: T;
+            };
+        learnLanding?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              description?: T;
+              browseLabel?: T;
+            };
+        oneOnOneSessions?:
+          | T
+          | {
+              backLinkLabel?: T;
+              eyebrow?: T;
+              heading?: T;
+              description?: T;
+              brandsEyebrow?: T;
+              brandsHeading?: T;
+              brandsDescription?: T;
+              brandsButtonLabel?: T;
+            };
+        marketingCalculators?:
+          | T
+          | {
+              backLinkLabel?: T;
+              eyebrow?: T;
+              heading?: T;
+              description?: T;
+              disclaimer?: T;
             };
         services?:
           | T
@@ -1963,6 +2482,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
             };
       };
   marqueeText?: T;
+  secondaryMarqueeText?: T;
   resultsHeading?: T;
   seo?:
     | T
@@ -2021,6 +2541,181 @@ export interface SiteSettingsSelect<T extends boolean = true> {
                   };
               id?: T;
             };
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "booking-settings_select".
+ */
+export interface BookingSettingsSelect<T extends boolean = true> {
+  tracks?:
+    | T
+    | {
+        individual?:
+          | T
+          | {
+              enabled?: T;
+              label?: T;
+              eyebrow?: T;
+              description?: T;
+              durations?:
+                | T
+                | {
+                    minutes?: T;
+                    label?: T;
+                    priceInRupees?: T;
+                    popular?: T;
+                    enabled?: T;
+                    id?: T;
+                  };
+              formHeading?: T;
+              customQuestions?:
+                | T
+                | {
+                    key?: T;
+                    label?: T;
+                    type?: T;
+                    required?: T;
+                    placeholder?: T;
+                    id?: T;
+                  };
+            };
+        business?:
+          | T
+          | {
+              enabled?: T;
+              label?: T;
+              eyebrow?: T;
+              description?: T;
+              durationMinutes?: T;
+              priceInRupees?: T;
+              restrictHours?: T;
+              businessStartTime?: T;
+              businessEndTime?: T;
+              businessWeekdaysOnly?: T;
+              formHeading?: T;
+              customQuestions?:
+                | T
+                | {
+                    key?: T;
+                    label?: T;
+                    type?: T;
+                    required?: T;
+                    placeholder?: T;
+                    id?: T;
+                  };
+            };
+      };
+  availability?:
+    | T
+    | {
+        timezone?: T;
+        slotStepMinutes?: T;
+        bufferBeforeMinutes?: T;
+        bufferAfterMinutes?: T;
+        minNoticeHours?: T;
+        maxAdvanceDays?: T;
+        maxBookingsPerDay?: T;
+        holdDurationMinutes?: T;
+        blockWeekends?: T;
+        weeklyHours?:
+          | T
+          | {
+              monday?:
+                | T
+                | {
+                    enabled?: T;
+                    startTime?: T;
+                    endTime?: T;
+                    breakStart?: T;
+                    breakEnd?: T;
+                  };
+              tuesday?:
+                | T
+                | {
+                    enabled?: T;
+                    startTime?: T;
+                    endTime?: T;
+                    breakStart?: T;
+                    breakEnd?: T;
+                  };
+              wednesday?:
+                | T
+                | {
+                    enabled?: T;
+                    startTime?: T;
+                    endTime?: T;
+                    breakStart?: T;
+                    breakEnd?: T;
+                  };
+              thursday?:
+                | T
+                | {
+                    enabled?: T;
+                    startTime?: T;
+                    endTime?: T;
+                    breakStart?: T;
+                    breakEnd?: T;
+                  };
+              friday?:
+                | T
+                | {
+                    enabled?: T;
+                    startTime?: T;
+                    endTime?: T;
+                    breakStart?: T;
+                    breakEnd?: T;
+                  };
+              saturday?:
+                | T
+                | {
+                    enabled?: T;
+                    startTime?: T;
+                    endTime?: T;
+                    breakStart?: T;
+                    breakEnd?: T;
+                  };
+              sunday?:
+                | T
+                | {
+                    enabled?: T;
+                    startTime?: T;
+                    endTime?: T;
+                    breakStart?: T;
+                    breakEnd?: T;
+                  };
+            };
+      };
+  blackouts?:
+    | T
+    | {
+        title?: T;
+        type?: T;
+        startDate?: T;
+        endDate?: T;
+        startTime?: T;
+        endTime?: T;
+        active?: T;
+        id?: T;
+      };
+  notifications?:
+    | T
+    | {
+        defaultMeetingLink?: T;
+        adminEmail?: T;
+        fromName?: T;
+        replyTo?: T;
+        emailEnabled?: T;
+        sendEmailConfirmation?: T;
+        includeIcsAttachment?: T;
+        emailSubjectTemplate?: T;
+        whatsappEnabled?: T;
+        adminWhatsapp?: T;
+        whatsappWebhookUrl?: T;
+        whatsappTemplate?: T;
       };
   updatedAt?: T;
   createdAt?: T;

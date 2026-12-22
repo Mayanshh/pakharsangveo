@@ -94,13 +94,20 @@ const DEFAULT_MARQUEE_CONFIG: Required<MarqueeConfig> = {
   gap: "3rem",
 };
 
+const DEFAULT_SECONDARY_MARQUEE =
+  "Performance Marketing • Brand Strategy • Web Design • CRO & Growth • E-Commerce • SaaS • D2C •";
+
 export default function FloatingTextSection({
   marqueeText = "Decade of experience • Global impact • Trusted scale •",
+  secondaryMarqueeText = DEFAULT_SECONDARY_MARQUEE,
   marqueeConfig = {},
   floatingItems = DEFAULT_FLOATING_ITEMS,
-}: FloatingTextProps) {
-  const displayMarqueeText = useSiteContent()?.marqueeText ?? marqueeText;
-  const configuredFloatingMedia = useSiteContent()?.floatingMedia;
+}: FloatingTextProps & { secondaryMarqueeText?: string }) {
+  const siteContent = useSiteContent();
+  const displayMarqueeText = siteContent?.marqueeText ?? marqueeText;
+  const displaySecondaryMarqueeText =
+    siteContent?.secondaryMarqueeText?.trim() || secondaryMarqueeText;
+  const configuredFloatingMedia = siteContent?.floatingMedia;
   const displayFloatingItems = React.useMemo(
     () =>
       floatingItems.flatMap((item) => {
@@ -120,11 +127,14 @@ export default function FloatingTextSection({
   );
   const containerRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
+  const subTrackRef = useRef<HTMLDivElement>(null);
   const pillItemsRef = useRef<(HTMLDivElement | null)[]>([]);
 
   const [repeatCount, setRepeatCount] = useState(3);
+  const [subRepeatCount, setSubRepeatCount] = useState(4);
   // Whole-pixel width of one marquee group (text + gap). 0 = not measured yet.
   const [groupWidth, setGroupWidth] = useState(0);
+  const [subGroupWidth, setSubGroupWidth] = useState(0);
 
   const pixelsPerSecond =
     marqueeConfig.pixelsPerSecond ?? DEFAULT_MARQUEE_CONFIG.pixelsPerSecond;
@@ -153,11 +163,25 @@ export default function FloatingTextSection({
 
     setGroupWidth((prev) => (prev === snapped ? prev : snapped));
     setRepeatCount((prev) => (prev === needed ? prev : needed));
+
+    const subTrack = subTrackRef.current;
+    if (subTrack && subTrack.children.length > 0) {
+      const subGroups = Array.from(subTrack.children) as HTMLElement[];
+      subGroups.forEach((g) => (g.style.minWidth = ""));
+      const subNatural = subGroups[0].getBoundingClientRect().width;
+      if (subNatural > 0) {
+        const subSnapped = Math.ceil(subNatural);
+        subGroups.forEach((g) => (g.style.minWidth = `${subSnapped}px`));
+        const subNeeded = Math.max(2, Math.ceil(vw / subSnapped) + 1);
+        setSubGroupWidth((prev) => (prev === subSnapped ? prev : subSnapped));
+        setSubRepeatCount((prev) => (prev === subNeeded ? prev : subNeeded));
+      }
+    }
   }, []);
 
   useIsoLayoutEffect(() => {
     measure();
-  }, [measure, displayMarqueeText, gap, repeatCount]);
+  }, [measure, displayMarqueeText, displaySecondaryMarqueeText, gap, repeatCount, subRepeatCount]);
 
   useEffect(() => {
     let cancelled = false;
@@ -214,6 +238,33 @@ export default function FloatingTextSection({
       gsap.set(track, { clearProps: "transform" });
     };
   }, [groupWidth, repeatCount, direction, pixelsPerSecond]);
+
+  useEffect(() => {
+    const subTrack = subTrackRef.current;
+    if (!subTrack || subGroupWidth <= 0) return;
+
+    const oppositeDirection = direction === "left" ? "right" : "left";
+    const startX = oppositeDirection === "left" ? 0 : -subGroupWidth;
+    const endX = oppositeDirection === "left" ? -subGroupWidth : 0;
+    const subDuration = Math.max(subGroupWidth / Math.max(pixelsPerSecond * 0.45, 50), 0.5);
+
+    const tween = gsap.fromTo(
+      subTrack,
+      { x: startX },
+      {
+        x: endX,
+        duration: subDuration,
+        ease: "none",
+        repeat: -1,
+        force3D: true,
+      }
+    );
+
+    return () => {
+      tween.kill();
+      gsap.set(subTrack, { clearProps: "transform" });
+    };
+  }, [subGroupWidth, subRepeatCount, direction, pixelsPerSecond]);
 
   /* ------------------------------------------------------------------ */
   /* 3. Floating motion ONLY for pills (Videos remain static)            */
@@ -333,20 +384,36 @@ export default function FloatingTextSection({
         })}
       </div>
 
-      {/* Moving giant text marquee track */}
-      <div ref={trackRef} className="flex w-max will-change-transform z-10">
-        {Array.from({ length: repeatCount }).map((_, index) => (
-          <div
-            key={index}
-            aria-hidden={index > 0}
-            style={{ paddingRight: gap }}
-            className="flex shrink-0 items-center whitespace-nowrap"
-          >
-            <span className="text-[14vw] sm:text-[16vw] lg:text-[12rem] font-semibold tracking-tighter uppercase text-neutral-950 leading-none">
-              {displayMarqueeText}
-            </span>
-          </div>
-        ))}
+      {/* Moving giant text marquee track + opposite sub-marquee */}
+      <div className="relative z-10 flex w-full flex-col gap-5 sm:gap-7">
+        <div ref={trackRef} className="flex w-max will-change-transform">
+          {Array.from({ length: repeatCount }).map((_, index) => (
+            <div
+              key={index}
+              aria-hidden={index > 0}
+              style={{ paddingRight: gap }}
+              className="flex shrink-0 items-center whitespace-nowrap"
+            >
+              <span className="text-[14vw] sm:text-[16vw] lg:text-[12rem] font-semibold tracking-tighter uppercase text-neutral-950 leading-none">
+                {displayMarqueeText}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <div ref={subTrackRef} className="flex w-max will-change-transform">
+          {Array.from({ length: subRepeatCount }).map((_, index) => (
+            <div
+              key={`sub-${index}`}
+              aria-hidden={index > 0}
+              className="flex shrink-0 items-center whitespace-nowrap pr-8"
+            >
+              <span className="text-sm sm:text-base lg:text-xl font-mono uppercase tracking-[0.22em] text-neutral-600">
+                {displaySecondaryMarqueeText}
+              </span>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );

@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useMemo, useState } from 'react'
-import { FolderDown, Pencil, Plus, Trash2 } from 'lucide-react'
+import { FolderDown, GripVertical, Pencil, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { deleteCollectionDoc, saveCollectionDoc, slugify } from '../_lib/api'
 import { MediaPickerField } from '../_components/MediaPickerField'
@@ -26,6 +26,7 @@ export interface FreeResourceDoc {
   category: (typeof RESOURCE_CATEGORIES)[number]
   badge: string
   featured: boolean
+  sortOrder: number
   title: string
   subtitle: string
   summary: string
@@ -48,6 +49,7 @@ export interface FreeResourceDoc {
     topics: string[]
   }>
   faqs: Array<{ question: string; answer: string }>
+  seo: { title: string; description: string; socialImage: string }
 }
 
 const EMPTY_RESOURCE = (): Omit<FreeResourceDoc, 'id'> => ({
@@ -55,6 +57,7 @@ const EMPTY_RESOURCE = (): Omit<FreeResourceDoc, 'id'> => ({
   category: 'Checklists',
   badge: '',
   featured: false,
+  sortOrder: 0,
   title: '',
   subtitle: '',
   summary: '',
@@ -71,6 +74,7 @@ const EMPTY_RESOURCE = (): Omit<FreeResourceDoc, 'id'> => ({
   deliverables: [],
   sections: [],
   faqs: [],
+  seo: { title: '', description: '', socialImage: '' },
 })
 
 export function FreeResourcesWorkspace({
@@ -80,7 +84,10 @@ export function FreeResourcesWorkspace({
   initialDocs: FreeResourceDoc[]
   openNewOnMount?: boolean
 }) {
-  const [docs, setDocs] = useState<FreeResourceDoc[]>(initialDocs)
+  const [docs, setDocs] = useState<FreeResourceDoc[]>(() =>
+    [...initialDocs].sort((a, b) => a.sortOrder - b.sortOrder),
+  )
+  const [dragId, setDragId] = useState<string | null>(null)
   const [catFilter, setCatFilter] = useState('All')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [dialogOpen, setDialogOpen] = useState(openNewOnMount)
@@ -112,6 +119,29 @@ export function FreeResourcesWorkspace({
     } catch {
       setDocs((prev) => prev.map((d) => (d.id === doc.id ? { ...d, featured: !next } : d)))
       toast.error('Unable to update featured status')
+    }
+  }
+
+  const handleDropReorder = async (targetId: string) => {
+    if (!dragId || dragId === targetId) return
+    const fromIdx = docs.findIndex((d) => d.id === dragId)
+    const toIdx = docs.findIndex((d) => d.id === targetId)
+    if (fromIdx === -1 || toIdx === -1) return
+
+    const reordered = [...docs]
+    const [moved] = reordered.splice(fromIdx, 1)
+    reordered.splice(toIdx, 0, moved)
+    const withOrder = reordered.map((d, i) => ({ ...d, sortOrder: i + 1 }))
+    setDocs(withOrder)
+    setDragId(null)
+
+    try {
+      await Promise.all(
+        withOrder.map((d) => saveCollectionDoc('free-resources', d.id, { sortOrder: d.sortOrder })),
+      )
+      toast.success('Resource order saved')
+    } catch {
+      toast.error('Failed to save resource order')
     }
   }
 
@@ -189,15 +219,30 @@ export function FreeResourcesWorkspace({
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((doc) => (
-            <Card key={doc.id} className="overflow-hidden flex flex-col justify-between">
+            <Card
+              key={doc.id}
+              draggable
+              onDragStart={() => setDragId(doc.id)}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={() => void handleDropReorder(doc.id)}
+              className={`overflow-hidden flex flex-col justify-between transition-all ${
+                dragId === doc.id ? 'opacity-60 ring-2 ring-[#FF6A13]' : ''
+              }`}
+            >
               <div>
                 <div className="relative aspect-video w-full bg-zinc-100 overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={doc.heroImage} alt={doc.title} className="h-full w-full object-cover" />
                   <Badge className="absolute left-3 top-3">{doc.category}</Badge>
-                  <Badge variant="success" className="absolute right-3 top-3">
-                    {doc.accessLabel}
-                  </Badge>
+                  <div className="absolute right-3 top-3 flex items-center gap-1.5">
+                    <Badge variant="success">{doc.accessLabel}</Badge>
+                    <span
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-white/90 text-zinc-600 shadow-sm cursor-grab active:cursor-grabbing"
+                      title="Drag to reorder"
+                    >
+                      <GripVertical className="h-4 w-4" />
+                    </span>
+                  </div>
                 </div>
                 <CardHeader className="pb-2">
                   <CardTitle className="line-clamp-2 text-base">{doc.title}</CardTitle>
@@ -367,8 +412,39 @@ export function FreeResourcesWorkspace({
                 />
               </TabsContent>
 
-              <TabsContent value="faqs">
+              <TabsContent value="faqs" className="space-y-6">
                 <FaqListEditor items={form.faqs} onChange={(faqs) => setForm((p) => ({ ...p, faqs }))} />
+
+                <div className="space-y-4 rounded-xl border border-zinc-200 p-4">
+                  <div>
+                    <Label className="text-sm font-semibold">SEO & Social Sharing</Label>
+                    <p className="text-xs text-zinc-500">
+                      Optional overrides for this resource&apos;s meta title, description, and OpenGraph image.
+                    </p>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Input
+                      placeholder="SEO Title"
+                      value={form.seo.title}
+                      onChange={(e) => setForm((p) => ({ ...p, seo: { ...p.seo, title: e.target.value } }))}
+                    />
+                    <Input
+                      placeholder="SEO Description"
+                      value={form.seo.description}
+                      onChange={(e) =>
+                        setForm((p) => ({ ...p, seo: { ...p.seo, description: e.target.value } }))
+                      }
+                    />
+                  </div>
+                  <MediaPickerField
+                    label="Social Share Image (OG)"
+                    accept="image"
+                    value={form.seo.socialImage}
+                    onChange={(socialImage) =>
+                      setForm((p) => ({ ...p, seo: { ...p.seo, socialImage } }))
+                    }
+                  />
+                </div>
               </TabsContent>
             </Tabs>
 

@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const post = await getBlogBySlug(slug);
   if (!post) return {};
-  return getPageMetadata("blogDetail", post.title, post.excerpt, post.image);
+  return getPageMetadata("blogDetail", post.title, post.excerpt, post.image, post.seo);
 }
 
 async function BlogPostContent({ params }: Props) {

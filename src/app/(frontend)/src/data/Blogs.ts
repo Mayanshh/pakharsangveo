@@ -6,6 +6,8 @@ export type BlogBlock =
 
 export interface BlogPost {
   slug: string;
+  template?: 1 | 2 | 3;
+  sortOrder?: number;
   title: string;
   excerpt: string;
   category: string;
@@ -13,6 +15,11 @@ export interface BlogPost {
   readTime: string;
   author: string;
   image: string;
+  seo?: {
+    title?: string;
+    description?: string;
+    socialImage?: string;
+  };
   content: BlogBlock[];
 }
 

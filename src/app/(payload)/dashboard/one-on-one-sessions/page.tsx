@@ -37,11 +37,11 @@ export default async function DashboardSessionsPage({
     <DashboardShell
       user={session.user}
       title="1:1 Sessions"
-      subtitle="Configure paid consultation tiers, pricing, and Cal.com calendar links"
+      subtitle="Configure consultation tiers, pricing, and durations for the in-house booking engine"
     >
       <SessionsWorkspace
         initialDocs={docs}
-        fallbackCalendarConfigured={Boolean(process.env.CALCOM_SESSION_URL)}
+        fallbackCalendarConfigured={true}
         openNewOnMount={params.new === '1'}
       />
     </DashboardShell>

@@ -11,7 +11,7 @@ export default async function DashboardServicesPage({
 }) {
   const session = await requireDashboardSession()
   const params = await searchParams
-  const res = await session.payload.find({ collection: 'services', limit: 100 })
+  const res = await session.payload.find({ collection: 'services', limit: 100, sort: 'sortOrder' })
 
   const docs: ServiceDoc[] = res.docs.map((doc) => ({
     id: String(doc.id),
@@ -21,11 +21,20 @@ export default async function DashboardServicesPage({
     description: doc.description,
     subItems: (doc.subItems ?? []).map((s) => s.item),
     heroImage: doc.heroImage,
+    heroMediaType: doc.heroMediaType ?? 'image',
+    allowYoutubeRedirect: doc.allowYoutubeRedirect !== false,
+    featured: Boolean(doc.featured),
+    sortOrder: doc.sortOrder ?? 0,
     accentColor: doc.accentColor,
     metrics: (doc.metrics ?? []).map((m) => ({ label: m.label, value: m.value })),
     deliverables: (doc.deliverables ?? []).map((d) => ({ title: d.title, description: d.description })),
     process: (doc.process ?? []).map((p) => ({ number: p.number, title: p.title, description: p.description })),
     faqs: (doc.faqs ?? []).map((f) => ({ question: f.question, answer: f.answer })),
+    seo: {
+      title: doc.seo?.title ?? '',
+      description: doc.seo?.description ?? '',
+      socialImage: doc.seo?.socialImage ?? '',
+    },
   }))
 
   return (

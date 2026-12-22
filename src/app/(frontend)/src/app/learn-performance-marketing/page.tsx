@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getFreeResources, getOneOnOneSessions, getPageMetadata, getProducts } from "@/lib/cms";
+import { getFreeResources, getOneOnOneSessions, getPageMetadata, getProducts, getSiteSettings } from "@/lib/cms";
 import { getProductPriceInRupees } from "@/data/Products";
 
 export const dynamic = "force-dynamic";
@@ -14,11 +14,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function LearnPerformanceMarketingPage() {
-  const [products, freeResources, sessions] = await Promise.all([
+  const [products, freeResources, sessions, settings] = await Promise.all([
     getProducts(),
     getFreeResources(),
     getOneOnOneSessions(),
+    getSiteSettings(),
   ]);
+  const learnCopy = settings?.pageCopy?.learnLanding;
   const courses = products.filter(
     (product) =>
       product.category === "Courses" &&
@@ -39,14 +41,16 @@ export default async function LearnPerformanceMarketingPage() {
   return (
     <main className="min-h-screen bg-(--bg) text-neutral-950">
       <section className="mx-auto max-w-7xl px-5 pb-14 pt-28 sm:px-12 sm:pb-20 sm:pt-36 lg:px-20">
-        <p className="mb-5 text-xs font-mono uppercase tracking-[0.24em] text-neutral-500">The learning hub</p>
+        <p className="mb-5 text-xs font-mono uppercase tracking-[0.24em] text-neutral-500">
+          {learnCopy?.eyebrow || "The learning hub"}
+        </p>
         <h1 className="max-w-5xl text-5xl font-semibold leading-[0.96] tracking-[-0.05em] text-(--primary-clr) sm:text-7xl lg:text-[6.5rem]">
-          Learn performance marketing
+          {learnCopy?.heading || "Learn performance marketing"}
         </h1>
         <div className="mt-8 flex flex-col gap-8 border-t border-neutral-200 pt-7 sm:flex-row sm:items-end sm:justify-between">
           <p className="max-w-2xl text-lg leading-relaxed text-neutral-600">
-            Learn the fundamentals, sharpen a specific skill, or get direct help with your next growth decision.
-            Choose the format that fits where you are now.
+            {learnCopy?.description ||
+              "Learn the fundamentals, sharpen a specific skill, or get direct help with your next growth decision. Choose the format that fits where you are now."}
           </p>
           <Link href="/learn" className="inline-flex w-fit items-center gap-2 rounded-full bg-[#121212] px-5 py-3 text-sm font-medium text-lime-300 transition-colors hover:bg-black">
             Browse courses & playbooks <span aria-hidden="true">→</span>

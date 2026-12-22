@@ -9,6 +9,7 @@ import {
   CalendarClock,
   CircleHelp,
   ExternalLink,
+  FileCode2,
   FileText,
   FolderDown,
   Image as ImageIcon,
@@ -57,6 +58,7 @@ const NAV_GROUPS: NavGroup[] = [
     title: 'Workspace',
     items: [
       { label: 'Overview & Metrics', href: '/dashboard', icon: LayoutDashboard },
+      { label: 'Pages & AI Builder', href: '/dashboard/pages', icon: FileCode2 },
       { label: 'Site Settings', href: '/dashboard/site-settings', icon: Settings },
       { label: 'Media Library', href: '/dashboard/media', icon: ImageIcon },
     ],
@@ -78,7 +80,7 @@ const NAV_GROUPS: NavGroup[] = [
       { label: 'Courses & Playbooks', href: '/dashboard/products', icon: Package },
       { label: 'Free Resources', href: '/dashboard/free-resources', icon: FolderDown },
       { label: '1:1 Sessions', href: '/dashboard/one-on-one-sessions', icon: CalendarClock },
-      { label: '1:1 Bookings', href: '/dashboard/one-on-one-bookings', icon: ReceiptIndianRupee },
+      { label: 'Booking Engine', href: '/dashboard/one-on-one-bookings', icon: ReceiptIndianRupee },
     ],
   },
   {

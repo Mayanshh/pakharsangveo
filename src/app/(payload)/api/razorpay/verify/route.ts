@@ -110,9 +110,7 @@ export async function POST(request: Request) {
 
     const calendarUrl = isValidCalendarUrl(session.calendarUrl)
       ? session.calendarUrl
-      : isValidCalendarUrl(process.env.CALCOM_SESSION_URL)
-        ? process.env.CALCOM_SESSION_URL
-        : null
+      : null
     const payload = await getPayload({ config })
     const existing = await payload.find({
       collection: 'one-on-one-bookings',
@@ -134,6 +132,7 @@ export async function POST(request: Request) {
         collection: 'one-on-one-bookings',
         overrideAccess: true,
         data: {
+          track: 'individual',
           sessionSlug: session.slug,
           sessionTitle: session.title,
           priceInRupees: session.priceInRupees,

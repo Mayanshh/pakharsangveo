@@ -34,6 +34,7 @@ export interface FreeResourceItem {
   category: Exclude<FreeResourceCategory, "All">;
   badge?: string;
   featured?: boolean;
+  sortOrder?: number;
   title: string;
   subtitle: string;
   summary: string;
@@ -55,6 +56,11 @@ export interface FreeResourceItem {
   sections: FreeResourceSection[];
   previews: FreeResourcePreviewItem[];
   faqs: FreeResourceFaq[];
+  seo?: {
+    title?: string;
+    description?: string;
+    socialImage?: string;
+  };
 }
 
 export const FREE_RESOURCES: FreeResourceItem[] = [

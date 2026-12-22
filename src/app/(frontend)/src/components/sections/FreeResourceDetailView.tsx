@@ -22,7 +22,7 @@ export default function FreeResourceDetailView({
   return (
     <main className="relative min-h-screen w-full max-lg:overflow-x-clip bg-(--bg) text-neutral-900 selection:bg-lime-300 selection:text-black">
       {/* 1. TOP NAVIGATION BAR */}
-      <header className="w-full px-5 sm:px-12 lg:px-20 pt-6 sm:pt-10 pb-5 sm:pb-6 flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200/90">
+      <header className="w-full px-5 sm:px-12 lg:px-20 pt-24 sm:pt-28 pb-5 sm:pb-6 flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200/90">
         <Link
           href="/learn/free-resources"
           className="group inline-flex items-center gap-3 text-xs sm:text-sm font-medium uppercase tracking-widest text-neutral-600 hover:text-black transition-colors"

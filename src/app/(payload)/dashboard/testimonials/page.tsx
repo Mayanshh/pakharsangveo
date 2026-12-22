@@ -11,11 +11,12 @@ export default async function DashboardTestimonialsPage({
 }) {
   const session = await requireDashboardSession()
   const params = await searchParams
-  const res = await session.payload.find({ collection: 'testimonials', limit: 100, sort: '-updatedAt' })
+  const res = await session.payload.find({ collection: 'testimonials', limit: 100, sort: 'sortOrder' })
 
   const docs: TestimonialDoc[] = res.docs.map((doc) => ({
     id: String(doc.id),
     testimonialId: doc.testimonialId,
+    template: doc.template ?? 1,
     track: doc.track,
     name: doc.name,
     role: doc.role,
@@ -30,6 +31,7 @@ export default async function DashboardTestimonialsPage({
     tag: doc.tag,
     timeframe: doc.timeframe,
     featured: Boolean(doc.featured),
+    sortOrder: doc.sortOrder ?? 0,
   }))
 
   return (

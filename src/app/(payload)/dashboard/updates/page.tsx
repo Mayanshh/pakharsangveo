@@ -11,12 +11,16 @@ export default async function DashboardUpdatesPage({
 }) {
   const session = await requireDashboardSession()
   const params = await searchParams
-  const res = await session.payload.find({ collection: 'industry-updates', limit: 100, sort: '-updatedAt' })
+  const res = await session.payload.find({ collection: 'industry-updates', limit: 100, sort: 'sortOrder' })
 
   const docs: UpdateDoc[] = res.docs.map((doc) => ({
     id: String(doc.id),
     updateId: doc.updateId,
     slug: doc.slug,
+    sortOrder: doc.sortOrder ?? 0,
+    year: doc.year ?? '2026',
+    quarter: doc.quarter ?? 'Q4',
+    month: doc.month ?? 'November',
     date: doc.date,
     category: doc.category,
     source: doc.source,
@@ -30,6 +34,7 @@ export default async function DashboardUpdatesPage({
       type: doc.media.type,
       src: doc.media.src,
       poster: doc.media.poster ?? '',
+      allowYoutubeRedirect: doc.media.allowYoutubeRedirect !== false,
       alt: doc.media.alt,
       caption: doc.media.caption,
     },

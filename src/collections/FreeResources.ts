@@ -10,6 +10,7 @@ export const FreeResources: CollectionConfig = {
     { name: 'category', type: 'select', required: true, options: ['Guides', 'Templates', 'Starter Kits', 'Checklists'] },
     { name: 'badge', type: 'text' },
     { name: 'featured', type: 'checkbox', defaultValue: false },
+    { name: 'sortOrder', type: 'number', defaultValue: 0 },
     { name: 'title', type: 'text', required: true },
     { name: 'subtitle', type: 'textarea', required: true },
     { name: 'summary', type: 'textarea', required: true },
@@ -28,5 +29,14 @@ export const FreeResources: CollectionConfig = {
     { name: 'sections', type: 'array', fields: [{ name: 'number', type: 'text', required: true }, { name: 'title', type: 'text', required: true }, { name: 'durationOrScope', type: 'text', required: true }, { name: 'description', type: 'textarea', required: true }, { name: 'topics', type: 'array', fields: [{ name: 'text', type: 'text', required: true }] }] },
     { name: 'previews', type: 'array', fields: [{ name: 'src', type: 'text', required: true }, { name: 'alt', type: 'text', required: true }, { name: 'caption', type: 'text', required: true }] },
     { name: 'faqs', type: 'array', fields: [{ name: 'question', type: 'text', required: true }, { name: 'answer', type: 'textarea', required: true }] },
+    {
+      name: 'seo',
+      type: 'group',
+      fields: [
+        { name: 'title', type: 'text' },
+        { name: 'description', type: 'textarea' },
+        { name: 'socialImage', type: 'text' },
+      ],
+    },
   ],
 }

@@ -11,7 +11,7 @@ export default async function DashboardCaseStudiesPage({
 }) {
   const session = await requireDashboardSession()
   const params = await searchParams
-  const res = await session.payload.find({ collection: 'case-studies', limit: 100, sort: '-updatedAt' })
+  const res = await session.payload.find({ collection: 'case-studies', limit: 100, sort: 'sortOrder' })
 
   const docs: CaseStudyDoc[] = res.docs.map((doc) => ({
     id: String(doc.id),
@@ -20,6 +20,7 @@ export default async function DashboardCaseStudiesPage({
     title: doc.title,
     client: doc.client,
     category: doc.category,
+    relatedServiceSlug: doc.relatedServiceSlug ?? '',
     year: doc.year,
     timeline: doc.timeline,
     tagline: doc.tagline,
@@ -28,6 +29,10 @@ export default async function DashboardCaseStudiesPage({
     solution: doc.solution,
     heroImage: doc.heroImage,
     heroVideo: doc.heroVideo ?? '',
+    heroMediaType: doc.heroMediaType ?? 'image',
+    allowYoutubeRedirect: doc.allowYoutubeRedirect !== false,
+    featured: Boolean(doc.featured),
+    sortOrder: doc.sortOrder ?? 0,
     accentColor: doc.accentColor ?? '#171717',
     metrics: (doc.metrics ?? []).map((m) => ({ label: m.label, value: m.value })),
     deliverables: (doc.deliverables ?? []).map((d) => ({ title: d.title, description: d.description })),
@@ -44,6 +49,11 @@ export default async function DashboardCaseStudiesPage({
       role: doc.quote?.role ?? '',
     },
     faqs: (doc.faqs ?? []).map((f) => ({ question: f.question, answer: f.answer })),
+    seo: {
+      title: doc.seo?.title ?? '',
+      description: doc.seo?.description ?? '',
+      socialImage: doc.seo?.socialImage ?? '',
+    },
     cta: doc.cta,
   }))
 

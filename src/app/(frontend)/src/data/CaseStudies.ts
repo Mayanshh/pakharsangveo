@@ -40,6 +40,7 @@ export interface CaseStudy {
   title: string;
   client: string;
   category: string;
+  relatedServiceSlug?: string;
   year: string;
   timeline: string;
   tagline: string;
@@ -48,6 +49,15 @@ export interface CaseStudy {
   solution: string;
   heroImage: string;
   heroVideo?: string;
+  heroMediaType?: "image" | "video" | "youtube";
+  allowYoutubeRedirect?: boolean;
+  featured?: boolean;
+  sortOrder?: number;
+  seo?: {
+    title?: string;
+    description?: string;
+    socialImage?: string;
+  };
   accentColor?: string;
   metrics: CaseStudyMetric[];
   deliverables: CaseStudyDeliverable[];
@@ -65,6 +75,35 @@ export interface CaseStudy {
     buttonText: string;
     href: string;
   };
+}
+
+export function resolveRelatedServiceSlug(study: Pick<CaseStudy, "category" | "relatedServiceSlug">): {
+  slug: string;
+  label: string;
+} {
+  if (study.relatedServiceSlug) {
+    const map: Record<string, string> = {
+      branding: "Branding",
+      "web-design": "Web Design",
+      seo: "SEO & Growth",
+      ppc: "PPC Advertising",
+    };
+    return {
+      slug: study.relatedServiceSlug,
+      label: map[study.relatedServiceSlug] ?? study.relatedServiceSlug,
+    };
+  }
+  const cat = study.category.toLowerCase();
+  if (cat.includes("ppc") || cat.includes("paid") || cat.includes("ad")) {
+    return { slug: "ppc", label: "PPC Advertising" };
+  }
+  if (cat.includes("seo") || cat.includes("search")) {
+    return { slug: "seo", label: "SEO & Growth" };
+  }
+  if (cat.includes("brand") || cat.includes("spatial") || cat.includes("editorial")) {
+    return { slug: "branding", label: "Branding" };
+  }
+  return { slug: "web-design", label: "Web Design" };
 }
 
 export const CASE_STUDIES: CaseStudy[] = [
@@ -175,7 +214,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       heading: "Ready to scale your brand?",
       description:
         "Let’s discuss your project requirements and build a custom roadmap tailored for your business growth.",
-      buttonText: "Book a Discovery Call",
+      buttonText: "Book a Session",
       href: "/#contact",
     },
   },
@@ -383,7 +422,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       heading: "Craft an unforgettable launch.",
       description:
         "Partner with us to design a distinctive digital showcase tailored to your next release.",
-      buttonText: "Book a Discovery Call",
+      buttonText: "Book a Session",
       href: "/#contact",
     },
   },
@@ -874,7 +913,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       heading: "Turn technical depth into adoption.",
       description:
         "Communicate complex infrastructure with the precision and speed engineers expect.",
-      buttonText: "Book a Discovery Call",
+      buttonText: "Book a Session",
       href: "/#contact",
     },
   },
@@ -1071,7 +1110,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       heading: "Scale enterprise credibility.",
       description:
         "Transform complex industrial capabilities into clear commercial momentum.",
-      buttonText: "Book a Discovery Call",
+      buttonText: "Book a Session",
       href: "/#contact",
     },
   },
@@ -1268,7 +1307,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       heading: "Scale your connected hardware.",
       description:
         "Bridge clinical credibility and effortless consumer conversion.",
-      buttonText: "Book a Discovery Call",
+      buttonText: "Book a Session",
       href: "/#contact",
     },
   },
@@ -1464,7 +1503,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       heading: "Build a flagship worth reading.",
       description:
         "Pair timeless editorial craft with modern web performance.",
-      buttonText: "Book a Discovery Call",
+      buttonText: "Book a Session",
       href: "/#contact",
     },
   },

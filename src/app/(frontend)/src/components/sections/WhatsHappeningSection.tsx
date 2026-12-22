@@ -7,6 +7,7 @@ import {
   INDUSTRY_UPDATES,
   type IndustryUpdateItem,
 } from "@/data/Updates";
+import { resolveUpdateQuarterAndMonth } from "@/data/UpdatesQuarters";
 import { useSiteContent } from "@/components/providers/SiteContentProvider";
 
 export interface ArticleItem {
@@ -43,7 +44,8 @@ function mapUpdateToArticle(
     `/images/img${(index % 4) + 6}.jpg`;
 
   const imageAlt = entry.media.alt || `${entry.title} — ${entry.category}`;
-  const href = `/updates#${entry.slug}`;
+  const { quarter, month } = resolveUpdateQuarterAndMonth(entry);
+  const href = `/updates/${quarter.toLowerCase()}/${month.toLowerCase()}#${entry.slug}`;
   const tags = [
     entry.category.toUpperCase(),
     ...(anyEntry.version ? [anyEntry.version.toUpperCase()] : []),

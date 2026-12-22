@@ -11,7 +11,7 @@ export default async function DashboardProductsPage({
 }) {
   const session = await requireDashboardSession()
   const params = await searchParams
-  const res = await session.payload.find({ collection: 'products', limit: 100, sort: '-updatedAt' })
+  const res = await session.payload.find({ collection: 'products', limit: 100, sort: 'sortOrder' })
 
   const docs: ProductDoc[] = res.docs.map((doc) => ({
     id: String(doc.id),
@@ -19,6 +19,7 @@ export default async function DashboardProductsPage({
     category: doc.category,
     badge: doc.badge ?? '',
     featured: Boolean(doc.featured),
+    sortOrder: doc.sortOrder ?? 0,
     title: doc.title,
     subtitle: doc.subtitle,
     summary: doc.summary,
@@ -52,6 +53,11 @@ export default async function DashboardProductsPage({
       role: doc.testimonial?.role ?? '',
     },
     faqs: (doc.faqs ?? []).map((f) => ({ question: f.question, answer: f.answer })),
+    seo: {
+      title: doc.seo?.title ?? '',
+      description: doc.seo?.description ?? '',
+      socialImage: doc.seo?.socialImage ?? '',
+    },
   }))
 
   return (

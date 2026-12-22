@@ -17,7 +17,9 @@ import { IndustryUpdates } from './collections/Updates'
 import { FAQs } from './collections/FAQs'
 import { OneOnOneSessions } from './collections/OneOnOneSessions'
 import { OneOnOneBookings } from './collections/OneOnOneBookings'
+import { Pages } from './collections/Pages'
 import { SiteSettings } from './globals/SiteSettings'
+import { BookingSettings } from './globals/BookingSettings'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -37,8 +39,8 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Media, Blogs, Services, Products, CaseStudies, FreeResources, Testimonials, IndustryUpdates, FAQs, OneOnOneSessions, OneOnOneBookings],
-  globals: [SiteSettings],
+  collections: [Users, Media, Blogs, Services, Products, CaseStudies, FreeResources, Testimonials, IndustryUpdates, FAQs, OneOnOneSessions, OneOnOneBookings, Pages],
+  globals: [SiteSettings, BookingSettings],
   routes: {
     admin: '/dashboard',
   },

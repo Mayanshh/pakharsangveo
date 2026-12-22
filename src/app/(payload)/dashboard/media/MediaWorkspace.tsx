@@ -199,7 +199,9 @@ export function MediaWorkspace({ initialItems }: { initialItems: MediaAsset[] })
             return (
               <Card key={item.id} className="overflow-hidden flex flex-col justify-between">
                 <div className="relative aspect-video w-full bg-zinc-100 flex items-center justify-center overflow-hidden">
-                  {isVideo ? (
+                  {isVideo && item.url ? (
+                    <video src={item.url} muted playsInline preload="metadata" className="h-full w-full object-cover" />
+                  ) : isVideo ? (
                     <div className="flex flex-col items-center gap-1 text-xs text-zinc-500">
                       <Film className="h-8 w-8 text-[#FF6A13]" />
                       <span>Video file</span>

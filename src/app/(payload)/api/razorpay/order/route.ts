@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto'
 import {
   findActiveSession,
   getRazorpayCredentials,
-  isValidCalendarUrl,
   requestRazorpay,
 } from '../shared'
 
@@ -38,12 +37,6 @@ export async function POST(request: Request) {
     const session = await findActiveSession(body.sessionSlug)
     if (!session || !Number.isInteger(session.priceInRupees) || session.priceInRupees < 200 || session.priceInRupees > 2000) {
       return Response.json({ error: 'This session is not available for checkout.' }, { status: 404 })
-    }
-    if (!isValidCalendarUrl(session.calendarUrl || process.env.CALCOM_SESSION_URL)) {
-      return Response.json(
-        { error: 'This session is not accepting payment until its calendar is configured.' },
-        { status: 503 },
-      )
     }
 
     const amount = session.priceInRupees * 100

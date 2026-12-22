@@ -1,6 +1,7 @@
 import type { Payload } from 'payload'
 
 export const MANAGED_COLLECTIONS = [
+  { slug: 'pages', href: '/dashboard/pages', label: 'Pages & AI Builder', description: 'Dynamic page layouts, custom AI code & per-page FAQs' },
   { slug: 'blogs', href: '/dashboard/blogs', label: 'Blog Posts', description: 'Articles, insights, and stories' },
   { slug: 'services', href: '/dashboard/services', label: 'Services', description: 'Core agency offerings & deliverables' },
   { slug: 'case-studies', href: '/dashboard/case-studies', label: 'Case Studies', description: 'Client transformations & metrics' },
@@ -31,7 +32,7 @@ export interface BookingSummary {
   sessionTitle: string
   priceInRupees: number
   durationMinutes: number
-  status: 'paid' | 'scheduled' | 'cancelled'
+  status: string
   createdAt: string
 }
 
@@ -102,11 +103,8 @@ export async function getDashboardMetrics(payload: Payload): Promise<DashboardMe
   const totalContentItems = collectionResults.reduce((sum, item) => sum + item.count, 0)
   const populatedCollections = collectionResults.filter((item) => item.count > 0).length
 
-  const fallbackCalendar = process.env.CALCOM_SESSION_URL?.trim() || ''
   const activeSessions = sessionsAll.docs.filter((s) => s.active !== false).length
-  const sessionsMissingCalendar = sessionsAll.docs.filter(
-    (s) => s.active !== false && !s.calendarUrl && !fallbackCalendar,
-  ).length
+  const sessionsMissingCalendar = 0
 
   let paid = 0
   let scheduled = 0
@@ -165,9 +163,7 @@ export async function getDashboardMetrics(payload: Payload): Promise<DashboardMe
     },
     readiness: {
       razorpayConfigured: Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET),
-      brandCallConfigured: Boolean(
-        siteSettings?.booking?.brandCallUrl || process.env.NEXT_PUBLIC_CALCOM_BRAND_CALL_URL,
-      ),
+      brandCallConfigured: true,
       emptyFallbackCollections,
     },
     recentUpdates,

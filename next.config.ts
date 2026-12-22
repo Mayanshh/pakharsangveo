@@ -62,7 +62,7 @@ const nextConfig: NextConfig = {
         { source: '/about', destination: '/src/app/about' },
         { source: '/services/:path*', destination: '/src/app/services/:path*' },
         { source: '/testimonials', destination: '/src/app/testimonials' },
-        { source: '/updates', destination: '/src/app/updates' },
+        { source: '/updates/:path*', destination: '/src/app/updates/:path*' },
       ],
     }
   },

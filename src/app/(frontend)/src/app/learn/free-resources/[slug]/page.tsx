@@ -21,6 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     resource.title,
     resource.subtitle,
     resource.heroImage,
+    resource.seo,
   );
 }
 

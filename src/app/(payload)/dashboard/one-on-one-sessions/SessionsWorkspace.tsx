@@ -165,19 +165,10 @@ export function SessionsWorkspace({
 
                 <CardContent className="space-y-4">
                   <div className="flex items-center gap-2 rounded-lg bg-zinc-50 px-3 py-2 text-xs">
-                    {hasCalendar ? (
-                      <>
-                        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                        <span className="text-zinc-700 truncate">
-                          {doc.calendarUrl ? 'Custom Cal.com URL set' : 'Using default CALCOM_SESSION_URL'}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
-                        <span className="text-amber-800">Missing Cal.com URL</span>
-                      </>
-                    )}
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                    <span className="text-zinc-700 truncate">
+                      Connected to In-House Booking Engine
+                    </span>
                   </div>
 
                   <div className="flex items-center justify-between border-t border-zinc-100 pt-3">
@@ -296,10 +287,9 @@ export function SessionsWorkspace({
             </div>
 
             <div className="space-y-1.5">
-              <Label>Cal.com Event URL (https://…)</Label>
+              <Label>Optional Custom Session Link</Label>
               <Input
-                type="url"
-                placeholder="https://cal.com/anand/30min"
+                placeholder="/one-on-one-session"
                 value={form.calendarUrl}
                 onChange={(e) => setForm((p) => ({ ...p, calendarUrl: e.target.value }))}
               />

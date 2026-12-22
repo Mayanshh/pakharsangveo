@@ -1,10 +1,11 @@
 'use client'
 
 import React, { useMemo, useState } from 'react'
-import { Film, Newspaper, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Film, GripVertical, Newspaper, Pencil, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { deleteCollectionDoc, saveCollectionDoc, slugify } from '../_lib/api'
 import { MediaPickerField } from '../_components/MediaPickerField'
+import { DynamicMediaField } from '../_components/DynamicMediaField'
 import { StringListEditor } from '../_components/RepeaterFields'
 import { Button } from '../_components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../_components/ui/card'
@@ -26,6 +27,10 @@ export interface UpdateDoc {
   id: string
   updateId: string
   slug: string
+  sortOrder: number
+  year: string
+  quarter: 'Q1' | 'Q2' | 'Q3' | 'Q4'
+  month: string
   date: string
   category: (typeof UPDATE_CATEGORIES)[number]
   source: string
@@ -36,18 +41,29 @@ export interface UpdateDoc {
   details: string[]
   keyTakeaways: string[]
   media: {
-    type: 'image' | 'video'
+    type: 'image' | 'video' | 'youtube'
     src: string
     poster?: string
+    allowYoutubeRedirect?: boolean
     alt: string
     caption: string
   }
   externalUrl?: string
 }
 
+const QUARTERS = ['Q1', 'Q2', 'Q3', 'Q4'] as const
+const MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+]
+
 const EMPTY_UPDATE = (): Omit<UpdateDoc, 'id'> => ({
   updateId: '',
   slug: '',
+  sortOrder: 0,
+  year: '2026',
+  quarter: 'Q4',
+  month: 'November',
   date: new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
   category: 'AI & Tooling',
   source: 'Studio Brief',
@@ -61,6 +77,7 @@ const EMPTY_UPDATE = (): Omit<UpdateDoc, 'id'> => ({
     type: 'image',
     src: '/images/img5.jpg',
     poster: '',
+    allowYoutubeRedirect: true,
     alt: '',
     caption: '',
   },
@@ -74,17 +91,51 @@ export function UpdatesWorkspace({
   initialDocs: UpdateDoc[]
   openNewOnMount?: boolean
 }) {
-  const [docs, setDocs] = useState<UpdateDoc[]>(initialDocs)
+  const [docs, setDocs] = useState<UpdateDoc[]>(() =>
+    [...initialDocs].sort((a, b) => a.sortOrder - b.sortOrder),
+  )
+  const [dragId, setDragId] = useState<string | null>(null)
   const [catFilter, setCatFilter] = useState<string>('All')
+  const [quarterFilter, setQuarterFilter] = useState<string>('All')
+  const [monthFilter, setMonthFilter] = useState<string>('All')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [dialogOpen, setDialogOpen] = useState(openNewOnMount)
   const [form, setForm] = useState(EMPTY_UPDATE)
   const [saving, setSaving] = useState(false)
 
   const filtered = useMemo(
-    () => (catFilter === 'All' ? docs : docs.filter((d) => d.category === catFilter)),
-    [docs, catFilter],
+    () =>
+      docs.filter((d) => {
+        if (catFilter !== 'All' && d.category !== catFilter) return false
+        if (quarterFilter !== 'All' && d.quarter !== quarterFilter) return false
+        if (monthFilter !== 'All' && d.month !== monthFilter) return false
+        return true
+      }),
+    [docs, catFilter, quarterFilter, monthFilter],
   )
+
+  const handleDropReorder = async (targetId: string) => {
+    if (!dragId || dragId === targetId) return
+    const fromIdx = docs.findIndex((d) => d.id === dragId)
+    const toIdx = docs.findIndex((d) => d.id === targetId)
+    if (fromIdx === -1 || toIdx === -1) return
+
+    const reordered = [...docs]
+    const [moved] = reordered.splice(fromIdx, 1)
+    reordered.splice(toIdx, 0, moved)
+    const withOrder = reordered.map((d, i) => ({ ...d, sortOrder: i + 1 }))
+    setDocs(withOrder)
+    setDragId(null)
+
+    try {
+      await Promise.all(
+        withOrder.map((d) => saveCollectionDoc('industry-updates', d.id, { sortOrder: d.sortOrder })),
+      )
+      toast.success('Update order saved')
+    } catch {
+      toast.error('Failed to save update order')
+    }
+  }
 
   const openCreate = () => {
     setEditingId(null)
@@ -141,7 +192,40 @@ export function UpdatesWorkspace({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {['All', ...QUARTERS].map((q) => (
+              <Button
+                key={q}
+                type="button"
+                size="sm"
+                variant={quarterFilter === q ? 'brand' : 'outline'}
+                onClick={() => setQuarterFilter(q)}
+              >
+                {q === 'All' ? 'All Quarters' : q}
+              </Button>
+            ))}
+            <Select value={monthFilter} onValueChange={setMonthFilter}>
+              <SelectTrigger className="w-36 h-9">
+                <SelectValue placeholder="All Months" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All">All Months</SelectItem>
+                {MONTHS.map((m) => (
+                  <SelectItem key={m} value={m}>
+                    {m}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <Button type="button" variant="brand" size="sm" onClick={openCreate}>
+            <Plus className="h-4 w-4" />
+            New Dispatch
+          </Button>
+        </div>
+
         <div className="flex flex-wrap gap-2">
           {['All', ...UPDATE_CATEGORIES].map((cat) => (
             <Button
@@ -155,10 +239,6 @@ export function UpdatesWorkspace({
             </Button>
           ))}
         </div>
-        <Button type="button" variant="brand" size="sm" onClick={openCreate}>
-          <Plus className="h-4 w-4" />
-          New Dispatch
-        </Button>
       </div>
 
       {filtered.length === 0 ? (
@@ -175,7 +255,16 @@ export function UpdatesWorkspace({
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {filtered.map((doc) => (
-            <Card key={doc.id} className="overflow-hidden flex flex-col justify-between">
+            <Card
+              key={doc.id}
+              draggable
+              onDragStart={() => setDragId(doc.id)}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={() => void handleDropReorder(doc.id)}
+              className={`overflow-hidden flex flex-col justify-between transition-all ${
+                dragId === doc.id ? 'opacity-60 ring-2 ring-[#FF6A13]' : ''
+              }`}
+            >
               <div>
                 <div className="relative h-44 w-full bg-zinc-100 flex items-center justify-center overflow-hidden">
                   {doc.media.type === 'video' ? (
@@ -188,6 +277,17 @@ export function UpdatesWorkspace({
                     <img src={doc.media.src} alt={doc.media.alt} className="h-full w-full object-cover" />
                   )}
                   <Badge className="absolute left-3 top-3">{doc.category}</Badge>
+                  <div className="absolute right-3 top-3 flex items-center gap-1.5">
+                    <Badge variant="secondary">
+                      {doc.quarter} · {doc.month}
+                    </Badge>
+                    <span
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-white/90 text-zinc-600 shadow-sm cursor-grab active:cursor-grabbing"
+                      title="Drag to reorder"
+                    >
+                      <GripVertical className="h-4 w-4" />
+                    </span>
+                  </div>
                 </div>
                 <CardHeader className="pb-2">
                   <CardTitle className="text-base">{doc.title}</CardTitle>
@@ -251,6 +351,37 @@ export function UpdatesWorkspace({
               </div>
             </div>
 
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="space-y-1.5">
+                <Label>Year</Label>
+                <Input required value={form.year} onChange={(e) => setForm((p) => ({ ...p, year: e.target.value }))} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Quarter</Label>
+                <Select
+                  value={form.quarter}
+                  onValueChange={(quarter: UpdateDoc['quarter']) => setForm((p) => ({ ...p, quarter }))}
+                >
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {QUARTERS.map((q) => <SelectItem key={q} value={q}>{q}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Month</Label>
+                <Select
+                  value={form.month}
+                  onValueChange={(month) => setForm((p) => ({ ...p, month }))}
+                >
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {MONTHS.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
             <div className="grid gap-4 sm:grid-cols-4">
               <div className="space-y-1.5">
                 <Label>Category</Label>
@@ -301,30 +432,18 @@ export function UpdatesWorkspace({
             </div>
 
             <div className="space-y-3 rounded-xl border border-zinc-200 p-4">
-              <div className="flex items-center justify-between">
-                <Label>Featured Media</Label>
-                <Select
-                  value={form.media.type}
-                  onValueChange={(type: 'image' | 'video') =>
-                    setForm((p) => ({ ...p, media: { ...p.media, type } }))
-                  }
-                >
-                  <SelectTrigger className="w-32">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="image">Image</SelectItem>
-                    <SelectItem value="video">Video</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <MediaPickerField
-                label={form.media.type === 'video' ? 'Video File' : 'Image File'}
-                accept={form.media.type}
-                value={form.media.src}
-                onChange={(src) => setForm((p) => ({ ...p, media: { ...p.media, src } }))}
+              <DynamicMediaField
+                label="Featured Media (Image / Video / YouTube)"
+                mediaType={form.media.type}
+                url={form.media.src}
+                allowYoutubeRedirect={form.media.allowYoutubeRedirect !== false}
+                onMediaTypeChange={(type) => setForm((p) => ({ ...p, media: { ...p.media, type } }))}
+                onUrlChange={(src) => setForm((p) => ({ ...p, media: { ...p.media, src } }))}
+                onAllowRedirectChange={(allowYoutubeRedirect) =>
+                  setForm((p) => ({ ...p, media: { ...p.media, allowYoutubeRedirect } }))
+                }
               />
-              {form.media.type === 'video' && (
+              {(form.media.type === 'video' || form.media.type === 'youtube') && (
                 <MediaPickerField
                   label="Poster Image (optional)"
                   accept="image"

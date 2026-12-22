@@ -18,7 +18,7 @@ export default function CaseStudyDetailView({
   caseStudy,
   caseStudies,
 }: CaseStudyDetailViewProps) {
-  switch (ACTIVE_CASE_STUDY_TEMPLATE) {
+  switch (caseStudy.template ?? ACTIVE_CASE_STUDY_TEMPLATE) {
     case 2:
       return <TemplateTwoSplitShowcase caseStudy={caseStudy} caseStudies={caseStudies} />;
     case 3:

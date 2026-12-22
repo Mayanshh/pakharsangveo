@@ -54,6 +54,7 @@ test.describe('Custom CMS Dashboard', () => {
 
   test('all custom dashboard routes render cleanly for admin', async () => {
     const routes = [
+      { path: '/dashboard/pages', title: 'Pages & AI Builder' },
       { path: '/dashboard/blogs', title: 'Blog Posts' },
       { path: '/dashboard/services', title: 'Services' },
       { path: '/dashboard/case-studies', title: 'Case Studies' },

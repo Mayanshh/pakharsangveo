@@ -47,8 +47,8 @@ export const SiteSettings: GlobalConfig = {
             },
           ],
         },
-        { name: 'contactLabel', type: 'text', defaultValue: 'Book a call' },
-        { name: 'contactHref', type: 'text', defaultValue: '/#contact' },
+        { name: 'contactLabel', type: 'text', defaultValue: 'Book a session' },
+        { name: 'contactHref', type: 'text', defaultValue: '/one-on-one-session' },
       ],
     },
     {
@@ -65,7 +65,8 @@ export const SiteSettings: GlobalConfig = {
           required: true,
           options: [
             { label: 'Main hero', value: 'hero' },
-            { label: 'Portrait hero and client logos', value: 'portraitHero' },
+            { label: 'Portrait hero', value: 'portraitHero' },
+            { label: 'Client logos marquee', value: 'clientLogosMarquee' },
             { label: 'Floating video player', value: 'floatingVideo' },
             { label: 'About and selected work', value: 'about' },
             { label: 'Learn performance marketing', value: 'learning' },
@@ -151,6 +152,14 @@ export const SiteSettings: GlobalConfig = {
             { name: 'logoUrl', type: 'text', admin: { description: 'Optional public logo image URL. Leave blank to display the client name as text.' } },
           ],
         },
+        {
+          name: 'disciplinesMarquee',
+          type: 'array',
+          label: 'Sub-marquee disciplines & brand collections (opposite direction)',
+          fields: [
+            { name: 'label', type: 'text', required: true },
+          ],
+        },
       ],
     },
     {
@@ -207,7 +216,7 @@ export const SiteSettings: GlobalConfig = {
         {
           name: 'brandCallUrl',
           type: 'text',
-          admin: { description: 'Cal.com event URL for brand-service discovery calls.' },
+          admin: { description: 'Optional booking destination path for brand-service sessions (defaults to /one-on-one-session).' },
         },
       ],
     },
@@ -226,6 +235,45 @@ export const SiteSettings: GlobalConfig = {
             { name: 'readUpdateLabel', type: 'text' },
             { name: 'resultsButtonLabel', type: 'text' },
             { name: 'resultsButtonHref', type: 'text' },
+            { name: 'learnEyebrow', type: 'text' },
+            { name: 'learnHeading', type: 'text' },
+            { name: 'learnButtonLabel', type: 'text' },
+            { name: 'learnButtonHref', type: 'text' },
+          ],
+        },
+        {
+          name: 'learnLanding',
+          type: 'group',
+          fields: [
+            { name: 'eyebrow', type: 'text' },
+            { name: 'heading', type: 'text' },
+            { name: 'description', type: 'textarea' },
+            { name: 'browseLabel', type: 'text' },
+          ],
+        },
+        {
+          name: 'oneOnOneSessions',
+          type: 'group',
+          fields: [
+            { name: 'backLinkLabel', type: 'text' },
+            { name: 'eyebrow', type: 'text' },
+            { name: 'heading', type: 'text' },
+            { name: 'description', type: 'textarea' },
+            { name: 'brandsEyebrow', type: 'text' },
+            { name: 'brandsHeading', type: 'text' },
+            { name: 'brandsDescription', type: 'textarea' },
+            { name: 'brandsButtonLabel', type: 'text' },
+          ],
+        },
+        {
+          name: 'marketingCalculators',
+          type: 'group',
+          fields: [
+            { name: 'backLinkLabel', type: 'text' },
+            { name: 'eyebrow', type: 'text' },
+            { name: 'heading', type: 'text' },
+            { name: 'description', type: 'textarea' },
+            { name: 'disclaimer', type: 'textarea' },
           ],
         },
         {
@@ -381,6 +429,7 @@ export const SiteSettings: GlobalConfig = {
       ],
     },
     { name: 'marqueeText', type: 'text' },
+    { name: 'secondaryMarqueeText', type: 'text', label: 'Secondary Sub-Marquee Text (Opposite Direction)' },
     { name: 'resultsHeading', type: 'text' },
     {
       name: 'seo',
@@ -418,6 +467,9 @@ export const SiteSettings: GlobalConfig = {
                 { label: 'Free resource detail', value: 'freeResourceDetail' },
                 { label: 'Testimonials', value: 'testimonials' },
                 { label: 'Industry updates', value: 'updates' },
+                { label: 'Updates quarter', value: 'updatesQuarter' },
+                { label: 'Updates month', value: 'updatesMonth' },
+                { label: 'Marketing calculators', value: 'marketingCalculators' },
               ],
             },
             { name: 'title', type: 'text' },

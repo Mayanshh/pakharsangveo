@@ -72,7 +72,7 @@ export default function ServiceDetailView({ service }: ServiceDetailProps) {
     <main className="relative min-h-screen w-full bg-(--bg) text-neutral-900 selection:bg-black selection:text-white">
       
       {/* 1. TOP NAVIGATION / BACK BAR */}
-      <div className="w-full px-6 sm:px-12 lg:px-20 pt-10 pb-6 flex items-center justify-between">
+      <div className="w-full px-5 sm:px-12 lg:px-20 pt-24 sm:pt-28 pb-6 flex items-center justify-between">
         <Link
           href="/#services"
           className="group inline-flex items-center gap-3 text-sm font-medium uppercase tracking-widest text-neutral-600 hover:text-black transition-colors"
@@ -233,7 +233,7 @@ export default function ServiceDetailView({ service }: ServiceDetailProps) {
       </section>
 
       {/* 7. FREQUENTLY ASKED QUESTIONS */}
-      <section className="py-28 px-6 sm:px-12 lg:px-20 max-w-5xl mx-auto bg-var(--bg) text-neutral-900">
+      <section className="py-20 sm:py-28 px-5 sm:px-12 lg:px-20 max-w-5xl mx-auto bg-(--bg) text-neutral-900">
         <div className="mb-16 text-center">
           <span className="text-xs uppercase tracking-[0.25em] font-semibold text-neutral-500">
             Clarity & Guidance

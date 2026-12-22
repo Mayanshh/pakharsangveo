@@ -21,6 +21,7 @@ export async function generateMetadata({
     study.title,
     study.summary,
     study.heroImage,
+    study.seo,
   );
 }
 

@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { ArrowRight, Calculator, Menu, X } from "lucide-react";
+import { ArrowRight, Menu, X } from "lucide-react";
 import { useGSAP } from "@gsap/react";
 import { gsap } from "@/lib/gsap";
 import { SERVICES, type ServiceData } from "@/data/Services";
@@ -36,12 +36,13 @@ const defaultCaseStudies = CASE_STUDIES;
 
 const DEFAULT_NAV_ITEMS: NavItem[] = [
   {
-    label: "Learn",
+    label: "Resources",
     href: "/learn-performance-marketing",
     subItems: [
       { label: "Courses & Playbooks", href: "/learn" },
       { label: "Free Resources", href: "/learn/free-resources" },
       { label: "1:1 Sessions", href: "/one-on-one-session" },
+      { label: "Marketing Calculators", href: "/marketing-calculators" },
       { label: "Month in a Nutshell", href: "/updates" },
       { label: "Blog", href: "/blog" },
     ],
@@ -58,7 +59,7 @@ const DEFAULT_NAV_ITEMS: NavItem[] = [
       },
     ],
   },
-    {
+  {
     label: "Testimonials",
     href: "/testimonials",
   },
@@ -66,10 +67,10 @@ const DEFAULT_NAV_ITEMS: NavItem[] = [
     label: "Services",
     href: "/#services",
     subItems: [
-      { label: "Branding", href: "/#branding" },
-      { label: "Web Design", href: "/#web-design" },
-      { label: "SEO", href: "/#seo" },
-      { label: "PPC", href: "/#ppc" },
+      { label: "Branding", href: "/services/branding" },
+      { label: "Web Design", href: "/services/web-design" },
+      { label: "SEO", href: "/services/seo" },
+      { label: "PPC", href: "/services/ppc" },
     ],
     featured: [
       {
@@ -130,16 +131,23 @@ export function Navbar() {
               { label: "Courses & Playbooks", href: "/learn" },
               { label: "Free Resources", href: "/learn/free-resources" },
               { label: "1:1 Sessions", href: "/one-on-one-session" },
+              { label: "Marketing Calculators", href: "/marketing-calculators" },
               { label: "Month in a Nutshell", href: "/updates" },
               { label: "Blog", href: "/blog" },
             ]
-          : item.subItems?.map(({ label, href }) => ({ label, href }));
+          : item.subItems?.map(({ label, href }) => ({
+              label,
+              href:
+                item.label.toLowerCase() === "services" && href.startsWith("/#")
+                  ? `/services/${href.slice(2)}`
+                  : href,
+            }));
         const featured = item.featured?.flatMap(({ title, image, href }) =>
           image ? [{ title, image, href }] : [],
         );
 
         return {
-          label: isLearningMenu ? "Learn" : item.label,
+          label: isLearningMenu ? "Resources" : item.label,
           href: isLearningMenu ? "/learn-performance-marketing" : item.href,
           subItems: subItems?.length ? subItems : undefined,
           featured: featured?.length ? featured : undefined,
@@ -151,13 +159,17 @@ export function Navbar() {
   const [navItems, setNavItems] = useState<NavItem[]>(DEFAULT_NAV_ITEMS);
   const displayedNavItems = configuredNavItems ?? navItems;
   const contactLabel =
-    navigationSettings?.contactLabel === "Contact"
-      ? "Book a call"
-      : navigationSettings?.contactLabel || "Book a call";
+    !navigationSettings?.contactLabel ||
+    navigationSettings.contactLabel === "Contact" ||
+    navigationSettings.contactLabel === "Book a call"
+      ? "Book a session"
+      : navigationSettings.contactLabel;
   const contactHref =
-    navigationSettings?.contactHref === "/contact"
-      ? "/#contact"
-      : navigationSettings?.contactHref || "/#contact";
+    !navigationSettings?.contactHref ||
+    navigationSettings.contactHref === "/contact" ||
+    navigationSettings.contactHref === "/#contact"
+      ? "/one-on-one-session"
+      : navigationSettings.contactHref;
 
   useEffect(() => {
     if (configuredNavItems) {
@@ -189,7 +201,7 @@ export function Navbar() {
       const caseStudies = cmsCaseStudies?.length ? cmsCaseStudies : defaultCaseStudies;
 
       setNavItems(DEFAULT_NAV_ITEMS.map((item) => {
-        if (item.label === "Learn" && cmsProducts?.length) {
+        if (item.label === "Resources" && cmsProducts?.length) {
           const featuredProducts = products.slice(0, 2).map((product) => ({
             title: product.title,
             image: product.previews?.[0]?.src ?? product.heroImage,
@@ -203,7 +215,7 @@ export function Navbar() {
         if (item.label === "Services" && cmsServices?.length) {
           return {
             ...item,
-            subItems: services.map((service) => ({ label: service.title, href: `/#${service.slug}` })),
+            subItems: services.map((service) => ({ label: service.title, href: `/services/${service.slug}` })),
             featured: services.slice(0, 2).map((service) => ({
               title: service.title,
               image: service.heroImage,
@@ -397,23 +409,24 @@ export function Navbar() {
   const closeMobile = () => setMobileOpen(false);
 
   return (
-    <header className="fixed top-3 right-0 z-50 w-full px-3 pointer-events-none sm:top-4 sm:px-4 lg:pointer-events-auto lg:top-10 lg:mr-18 lg:max-w-3xl lg:px-4 lg:mt-2">
-      {/* ============ Desktop / laptop navbar (lg and up) ============ */}
-      <Link
-        href="/marketing-calculators"
-        aria-label="Marketing calculators"
-        title="Marketing calculators"
-        className="pointer-events-auto absolute -left-14 top-10 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/70 bg-white/80 text-zinc-900 shadow-xl shadow-black/10 backdrop-blur-md transition hover:scale-105 hover:bg-lime-300 lg:flex"
-      >
-        <Calculator aria-hidden="true" className="h-5 w-5" />
-      </Link>
-      <nav
-        ref={navRef}
-        aria-label="Primary"
-        onMouseLeave={handleMouseLeave}
-        onMouseEnter={clearCloseTimeout}
-        className="hidden lg:block overflow-hidden bg-white/80 backdrop-blur-md text-zinc-900 rounded-[2.5rem] shadow-2xl shadow-black/10"
-      >
+    <header className="fixed top-3 inset-x-0 z-50 w-full px-3 pointer-events-none sm:top-5 sm:px-6 lg:top-8 lg:px-14">
+      <div className="mx-auto flex w-full max-w-[1800px] items-start justify-between gap-4">
+        <Link
+          href="/"
+          aria-label="Pakharsangve Home"
+          className="pointer-events-auto inline-flex items-center rounded-full bg-white/80 px-5 py-3 text-lg font-semibold tracking-tight text-zinc-900 shadow-2xl shadow-black/10 backdrop-blur-md transition-transform duration-200 hover:scale-[1.02] sm:px-6 sm:py-3.5 sm:text-xl"
+        >
+          Pakharsangve<span className="text-(--primary-clr)">.</span>
+        </Link>
+
+        {/* ============ Desktop / laptop navbar (lg and up) ============ */}
+        <nav
+          ref={navRef}
+          aria-label="Primary"
+          onMouseLeave={handleMouseLeave}
+          onMouseEnter={clearCloseTimeout}
+          className="pointer-events-auto hidden w-full max-w-3xl lg:block overflow-hidden bg-white/80 backdrop-blur-md text-zinc-900 rounded-[2.5rem] shadow-2xl shadow-black/10"
+        >
         <div className="flex items-stretch w-full gap-2 p-2.5">
           {displayedNavItems.map((item) => {
             const isActive = activeDropdown === item.label;
@@ -545,14 +558,6 @@ export function Navbar() {
       {/* ============ Mobile / tablet menu (below lg) ============ */}
       <div ref={mobileRef} className="lg:hidden flex flex-col items-end gap-2">
         <div className="flex items-center gap-2">
-          <Link
-            href="/marketing-calculators"
-            aria-label="Marketing calculators"
-            title="Marketing calculators"
-            className="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full border border-white/70 bg-white/80 text-zinc-900 shadow-2xl shadow-black/10 transition-transform duration-200 active:scale-95"
-          >
-            <Calculator aria-hidden="true" className="h-5 w-5" />
-          </Link>
         <button
           ref={menuButtonRef}
           type="button"
@@ -679,6 +684,7 @@ export function Navbar() {
             </Link>
           </div>
         </div>
+      </div>
       </div>
     </header>
   );

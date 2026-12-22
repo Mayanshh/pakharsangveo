@@ -28,7 +28,7 @@ export default function FreeResourcesPage() {
   const [resources, setResources] = useState<FreeResourceItem[]>(FREE_RESOURCES);
 
   useEffect(() => {
-    fetch("/api/free-resources?limit=100&depth=1")
+    fetch("/api/free-resources?limit=100&depth=1&sort=sortOrder")
       .then((response) => response.ok ? response.json() : Promise.reject(new Error(`CMS returned ${response.status}`)))
       .then((payload: { docs?: Array<Record<string, unknown>> }) => {
         if (!payload.docs?.length) return;
@@ -69,7 +69,7 @@ export default function FreeResourcesPage() {
         title="Watch our story"
         position="bottom-left"
       />
-      <div className="max-w-7xl mx-auto px-5 sm:px-12 lg:px-20 pt-10 sm:pt-16 pb-16 sm:pb-24 flex flex-col gap-10 sm:gap-18">
+      <div className="max-w-7xl mx-auto px-5 sm:px-12 lg:px-20 pt-24 sm:pt-32 pb-16 sm:pb-24 flex flex-col gap-10 sm:gap-18">
         {/* 1. EDITORIAL HEADER */}
         <header className="flex flex-col gap-6">
           <div className="flex flex-wrap items-center justify-between gap-4">

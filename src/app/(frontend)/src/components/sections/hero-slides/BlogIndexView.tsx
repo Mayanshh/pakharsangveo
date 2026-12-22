@@ -18,7 +18,7 @@ export default function BlogIndexView({ posts: allPosts }: { posts: BlogPost[] }
   const [featured, ...rest] = posts;
 
   return (
-    <main className="min-h-screen w-full bg-(--bg) text-neutral-900 selection:bg-black selection:text-white px-6 sm:px-12 lg:px-20 py-14 sm:py-20">
+    <main className="min-h-screen w-full bg-(--bg) text-neutral-900 selection:bg-black selection:text-white px-5 sm:px-12 lg:px-20 pt-24 sm:pt-32 pb-14 sm:pb-20">
       <div className="max-w-7xl mx-auto">
         <header className="flex flex-col gap-10 mb-16 sm:mb-24">
           <Link

@@ -2,6 +2,7 @@ export type TestimonialTrack = "growth" | "mentorship";
 
 export interface Testimonial {
   id: string;
+  template?: 1 | 2 | 3;
   track: TestimonialTrack;
   name: string;
   role: string;
@@ -194,7 +195,7 @@ export const TESTIMONIALS: Testimonial[] = [
     company: "Independent",
     location: "Kochi",
     avatar: "/images/img4.jpg",
-    showcaseImage: "/images/mentorship/img5.jpg",
+    showcaseImage: "/images/img5.jpg",
     metricValue: "100%",
     metricLabel: "Inbound Referral Pipeline",
     quote:

@@ -18,6 +18,9 @@ interface MarqueeProps {
   slowOnHover?: boolean; // smooth deceleration instead of a hard stop
   fadeEdges?: boolean;
   gapClassName?: string;
+  paddingRightClassName?: string;
+  surfaceClassName?: string;
+  ariaLabel?: string;
   className?: string;
 }
 
@@ -29,6 +32,9 @@ export default function Marquee({
   slowOnHover = true,
   fadeEdges = true,
   gapClassName = "gap-16 sm:gap-24 lg:gap-32",
+  paddingRightClassName = "pr-16 sm:pr-24 lg:pr-32",
+  surfaceClassName = "bg-white py-10 sm:py-14 border-y border-neutral-100",
+  ariaLabel = "Client and partner logos",
   className = "",
 }: MarqueeProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -80,7 +86,7 @@ export default function Marquee({
   const renderTrackGroup = (isDuplicate = false) => (
     <div
       aria-hidden={isDuplicate}
-      className={`flex shrink-0 items-center justify-around ${gapClassName} pr-16 sm:pr-24 lg:pr-32`}
+      className={`flex shrink-0 items-center justify-around ${gapClassName} ${paddingRightClassName}`}
     >
       {items.map((item) => {
         const inner = (
@@ -113,8 +119,8 @@ export default function Marquee({
       ref={containerRef}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      aria-label="Client and partner logos"
-      className={`relative w-full overflow-hidden bg-white py-10 sm:py-14 border-y border-neutral-100 select-none ${className}`}
+      aria-label={ariaLabel}
+      className={`relative w-full overflow-hidden ${surfaceClassName} select-none ${className}`}
       style={
         fadeEdges
           ? {

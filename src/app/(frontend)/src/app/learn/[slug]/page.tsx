@@ -21,6 +21,7 @@ export async function generateMetadata({
     product.title,
     product.subtitle,
     product.heroImage,
+    product.seo,
   );
 }
 

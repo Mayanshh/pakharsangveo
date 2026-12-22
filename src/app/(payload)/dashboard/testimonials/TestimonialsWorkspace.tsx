@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useMemo, useState } from 'react'
-import { MessageSquareQuote, Pencil, Plus, Trash2 } from 'lucide-react'
+import { GripVertical, MessageSquareQuote, Pencil, Plus, Star, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { deleteCollectionDoc, saveCollectionDoc, slugify } from '../_lib/api'
 import { MediaPickerField } from '../_components/MediaPickerField'
@@ -19,6 +19,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../_components
 export interface TestimonialDoc {
   id: string
   testimonialId: string
+  template: number
   track: 'growth' | 'mentorship'
   name: string
   role: string
@@ -33,10 +34,18 @@ export interface TestimonialDoc {
   tag: string
   timeframe: string
   featured: boolean
+  sortOrder: number
 }
+
+const TESTIMONIAL_TEMPLATES = [
+  { id: 1, name: 'Editorial Card', desc: 'Clean white surface' },
+  { id: 2, name: 'Dark Card', desc: 'Obsidian + lime metric' },
+  { id: 3, name: 'Metric Highlight', desc: 'Lime-tinted emphasis' },
+]
 
 const EMPTY_TESTIMONIAL = (): Omit<TestimonialDoc, 'id'> => ({
   testimonialId: '',
+  template: 1,
   track: 'growth',
   name: '',
   role: '',
@@ -51,6 +60,7 @@ const EMPTY_TESTIMONIAL = (): Omit<TestimonialDoc, 'id'> => ({
   tag: 'Performance & PPC',
   timeframe: '90-Day Sprint',
   featured: false,
+  sortOrder: 0,
 })
 
 export function TestimonialsWorkspace({
@@ -60,7 +70,10 @@ export function TestimonialsWorkspace({
   initialDocs: TestimonialDoc[]
   openNewOnMount?: boolean
 }) {
-  const [docs, setDocs] = useState<TestimonialDoc[]>(initialDocs)
+  const [docs, setDocs] = useState<TestimonialDoc[]>(() =>
+    [...initialDocs].sort((a, b) => a.sortOrder - b.sortOrder),
+  )
+  const [dragId, setDragId] = useState<string | null>(null)
   const [track, setTrack] = useState<'all' | 'growth' | 'mentorship'>('all')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [dialogOpen, setDialogOpen] = useState(openNewOnMount)
@@ -85,13 +98,40 @@ export function TestimonialsWorkspace({
   }
 
   const toggleFeatured = async (doc: TestimonialDoc, next: boolean) => {
-    setDocs((prev) => prev.map((d) => (d.id === doc.id ? { ...d, featured: next } : d)))
+    setDocs((prev) =>
+      prev.map((d) =>
+        d.id === doc.id ? { ...d, featured: next } : next ? { ...d, featured: false } : d,
+      ),
+    )
     try {
       await saveCollectionDoc('testimonials', doc.id, { featured: next })
-      toast.success(next ? 'Marked as featured' : 'Removed from featured')
+      toast.success(next ? `${doc.name} set as Featured` : 'Removed from featured')
     } catch {
-      setDocs((prev) => prev.map((d) => (d.id === doc.id ? { ...d, featured: !next } : d)))
+      setDocs(initialDocs)
       toast.error('Unable to update featured status')
+    }
+  }
+
+  const handleDropReorder = async (targetId: string) => {
+    if (!dragId || dragId === targetId) return
+    const fromIdx = docs.findIndex((d) => d.id === dragId)
+    const toIdx = docs.findIndex((d) => d.id === targetId)
+    if (fromIdx === -1 || toIdx === -1) return
+
+    const reordered = [...docs]
+    const [moved] = reordered.splice(fromIdx, 1)
+    reordered.splice(toIdx, 0, moved)
+    const withOrder = reordered.map((d, i) => ({ ...d, sortOrder: i + 1 }))
+    setDocs(withOrder)
+    setDragId(null)
+
+    try {
+      await Promise.all(
+        withOrder.map((d) => saveCollectionDoc('testimonials', d.id, { sortOrder: d.sortOrder })),
+      )
+      toast.success('Card order saved')
+    } catch {
+      toast.error('Failed to save card order')
     }
   }
 
@@ -109,9 +149,10 @@ export function TestimonialsWorkspace({
         id: String(saved.id),
         testimonialId: String(saved.testimonialId),
       }
-      setDocs((prev) =>
-        editingId ? prev.map((d) => (d.id === editingId ? normalized : d)) : [normalized, ...prev],
-      )
+      setDocs((prev) => {
+        const base = form.featured ? prev.map((d) => ({ ...d, featured: false })) : prev
+        return editingId ? base.map((d) => (d.id === editingId ? normalized : d)) : [normalized, ...base]
+      })
       setDialogOpen(false)
       toast.success(editingId ? 'Testimonial updated' : 'Testimonial created')
     } catch (err) {
@@ -166,10 +207,25 @@ export function TestimonialsWorkspace({
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {filtered.map((doc) => (
-            <Card key={doc.id} className="flex flex-col justify-between">
+            <Card
+              key={doc.id}
+              draggable
+              onDragStart={() => setDragId(doc.id)}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={() => void handleDropReorder(doc.id)}
+              className={`flex flex-col justify-between transition-all ${
+                doc.featured ? 'border-amber-400 ring-2 ring-amber-400/20' : ''
+              } ${dragId === doc.id ? 'opacity-50' : ''}`}
+            >
               <CardHeader className="pb-3">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      title="Drag to reorder"
+                      className="cursor-grab text-zinc-400 hover:text-zinc-700 active:cursor-grabbing shrink-0"
+                    >
+                      <GripVertical className="h-4 w-4" />
+                    </span>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={doc.avatar} alt={doc.name} className="h-10 w-10 rounded-full object-cover shrink-0" />
                     <div className="min-w-0">
@@ -195,10 +251,16 @@ export function TestimonialsWorkspace({
                 </div>
 
                 <div className="flex items-center justify-between border-t border-zinc-100 pt-3">
-                  <label className="flex items-center gap-2 text-xs font-medium text-zinc-700 cursor-pointer">
-                    <Switch checked={doc.featured} onCheckedChange={(v) => void toggleFeatured(doc, v)} />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={doc.featured ? 'default' : 'outline'}
+                    onClick={() => void toggleFeatured(doc, !doc.featured)}
+                    className={doc.featured ? 'bg-amber-500 text-white hover:bg-amber-600' : ''}
+                  >
+                    <Star className={`h-3.5 w-3.5 ${doc.featured ? 'fill-white' : ''}`} />
                     Featured
-                  </label>
+                  </Button>
 
                   <div className="flex items-center gap-1">
                     <Button type="button" variant="outline" size="sm" onClick={() => openEdit(doc)}>
@@ -229,6 +291,27 @@ export function TestimonialsWorkspace({
           </DialogHeader>
 
           <form onSubmit={handleSave} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label>Card Template</Label>
+              <div className="grid grid-cols-3 gap-2">
+                {TESTIMONIAL_TEMPLATES.map((tpl) => (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    onClick={() => setForm((p) => ({ ...p, template: tpl.id }))}
+                    className={`rounded-lg border p-2.5 text-left text-xs transition-all cursor-pointer ${
+                      form.template === tpl.id
+                        ? 'border-[#FF6A13] bg-orange-50/60 ring-1 ring-[#FF6A13]/30'
+                        : 'border-zinc-200 hover:border-zinc-300'
+                    }`}
+                  >
+                    <p className="font-semibold text-zinc-950">{tpl.id}. {tpl.name}</p>
+                    <p className="text-[10px] text-zinc-500">{tpl.desc}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="space-y-1.5">
                 <Label>Track</Label>

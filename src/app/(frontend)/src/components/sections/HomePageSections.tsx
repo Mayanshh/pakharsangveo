@@ -8,7 +8,7 @@ import LearnSection from "@/components/sections/LearnSection";
 import FaqSection from "@/components/sections/FaqSection";
 import FloatingTextSection from "@/components/sections/FloatingTextSection";
 import Hero from "@/components/sections/Hero";
-import PortraitHeroSlide from "@/components/sections/PortraitHero";
+import PortraitHeroSlide, { ClientLogosMarquee } from "@/components/sections/PortraitHero";
 import ResultsShowcaseSection from "@/components/sections/ResultsShowcaseSection";
 import ServiceSection from "@/components/sections/ServicesSection";
 import WhatsHappeningSection from "@/components/sections/WhatsHappeningSection";
@@ -19,6 +19,7 @@ type HomepageSection = NonNullable<SiteSetting["homepageSections"]>[number]["sec
 const DEFAULT_SECTION_ORDER: HomepageSection[] = [
   "hero",
   "portraitHero",
+  "clientLogosMarquee",
   "floatingVideo",
   "about",
   "learning",
@@ -37,21 +38,26 @@ export default function HomePageSections() {
   const configuredSections = homepageSections?.length
     ? [...homepageSections]
     : DEFAULT_SECTION_ORDER.map((section) => ({ section, enabled: true }));
-  if (homepageSections?.length && !configuredSectionNames.has("learning")) {
-    const aboutIndex = configuredSections.findIndex((item) => item.section === "about");
-    configuredSections.splice(aboutIndex + 1, 0, { section: "learning", enabled: true });
-  }
   if (homepageSections?.length) {
-    configuredSections.push(
-      ...DEFAULT_SECTION_ORDER
-        .filter((section) => !configuredSectionNames.has(section) && section !== "learning")
-        .map((section) => ({ section, enabled: true })),
-    );
+    DEFAULT_SECTION_ORDER.forEach((section, idx) => {
+      if (configuredSectionNames.has(section)) return;
+      const prevSection = idx > 0 ? DEFAULT_SECTION_ORDER[idx - 1] : null;
+      const prevIndex = prevSection
+        ? configuredSections.findIndex((item) => item.section === prevSection)
+        : -1;
+      if (prevIndex !== -1) {
+        configuredSections.splice(prevIndex + 1, 0, { section, enabled: true });
+      } else {
+        configuredSections.unshift({ section, enabled: true });
+      }
+      configuredSectionNames.add(section);
+    });
   }
 
   const sections: Record<HomepageSection, ReactNode> = {
     hero: <Hero />,
     portraitHero: <PortraitHeroSlide />,
+    clientLogosMarquee: <ClientLogosMarquee />,
     floatingVideo: (
       <FloatingVideo
         src="/videos/p3.mp4"

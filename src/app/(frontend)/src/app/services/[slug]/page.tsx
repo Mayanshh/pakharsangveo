@@ -19,6 +19,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     service.title,
     service.description,
     service.heroImage,
+    service.seo,
   );
 }
 
@@ -35,7 +36,7 @@ async function ServiceContent({ params }: PageProps) {
 
 export default function ServicePage({ params }: PageProps) {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-var(--bg)" />}>
+    <Suspense fallback={<div className="min-h-screen bg-(--bg)" />}>
       <ServiceContent params={params} />
     </Suspense>
   );

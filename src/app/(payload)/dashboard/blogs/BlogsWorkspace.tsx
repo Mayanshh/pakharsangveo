@@ -5,6 +5,7 @@ import {
   ArrowDown,
   ArrowUp,
   BookOpen,
+  GripVertical,
   LayoutGrid,
   List as ListIcon,
   Pencil,
@@ -34,6 +35,8 @@ export type BlogBlockItem =
 export interface BlogDoc {
   id: string
   slug: string
+  template: number
+  sortOrder: number
   title: string
   excerpt: string
   category: string
@@ -41,12 +44,21 @@ export interface BlogDoc {
   readTime: string
   author: string
   image: string
+  seo: { title: string; description: string; socialImage: string }
   content: BlogBlockItem[]
   updatedAt: string
 }
 
+const BLOG_TEMPLATES = [
+  { id: 1, name: 'Editorial Classic', desc: 'Light paper layout' },
+  { id: 2, name: 'Split Dossier', desc: 'Sticky meta + stream' },
+  { id: 3, name: 'Dark Magazine', desc: 'Obsidian + lime accents' },
+]
+
 const EMPTY_BLOG = (): Omit<BlogDoc, 'id' | 'updatedAt'> => ({
   slug: '',
+  template: 1,
+  sortOrder: 0,
   title: '',
   excerpt: '',
   category: 'Growth',
@@ -54,6 +66,7 @@ const EMPTY_BLOG = (): Omit<BlogDoc, 'id' | 'updatedAt'> => ({
   readTime: '5 min read',
   author: 'Pakharsangave',
   image: '/images/img1.jpg',
+  seo: { title: '', description: '', socialImage: '' },
   content: [{ blockType: 'paragraph', text: '' }],
 })
 
@@ -64,7 +77,10 @@ export function BlogsWorkspace({
   initialDocs: BlogDoc[]
   openNewOnMount?: boolean
 }) {
-  const [docs, setDocs] = useState<BlogDoc[]>(initialDocs)
+  const [docs, setDocs] = useState<BlogDoc[]>(() =>
+    [...initialDocs].sort((a, b) => a.sortOrder - b.sortOrder),
+  )
+  const [dragId, setDragId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('All')
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid')
@@ -101,6 +117,8 @@ export function BlogsWorkspace({
     setEditingId(doc.id)
     setForm({
       slug: doc.slug,
+      template: doc.template ?? 1,
+      sortOrder: doc.sortOrder ?? 0,
       title: doc.title,
       excerpt: doc.excerpt,
       category: doc.category,
@@ -108,9 +126,37 @@ export function BlogsWorkspace({
       readTime: doc.readTime,
       author: doc.author,
       image: doc.image,
+      seo: {
+        title: doc.seo?.title ?? '',
+        description: doc.seo?.description ?? '',
+        socialImage: doc.seo?.socialImage ?? '',
+      },
       content: doc.content.length ? doc.content : [{ blockType: 'paragraph', text: '' }],
     })
     setDialogOpen(true)
+  }
+
+  const handleDropReorder = async (targetId: string) => {
+    if (!dragId || dragId === targetId) return
+    const fromIdx = docs.findIndex((d) => d.id === dragId)
+    const toIdx = docs.findIndex((d) => d.id === targetId)
+    if (fromIdx === -1 || toIdx === -1) return
+
+    const reordered = [...docs]
+    const [moved] = reordered.splice(fromIdx, 1)
+    reordered.splice(toIdx, 0, moved)
+    const withOrder = reordered.map((d, i) => ({ ...d, sortOrder: i + 1 }))
+    setDocs(withOrder)
+    setDragId(null)
+
+    try {
+      await Promise.all(
+        withOrder.map((d) => saveCollectionDoc('blogs', d.id, { sortOrder: d.sortOrder })),
+      )
+      toast.success('Blog order saved')
+    } catch {
+      toast.error('Failed to save blog order')
+    }
   }
 
   const handleSave = async (e: React.FormEvent) => {
@@ -130,6 +176,8 @@ export function BlogsWorkspace({
       const normalized: BlogDoc = {
         id: String(saved.id),
         slug: String(saved.slug),
+        template: Number(saved.template ?? form.template ?? 1),
+        sortOrder: Number(saved.sortOrder ?? form.sortOrder ?? 0),
         title: String(saved.title),
         excerpt: String(saved.excerpt),
         category: String(saved.category),
@@ -137,6 +185,7 @@ export function BlogsWorkspace({
         readTime: String(saved.readTime),
         author: String(saved.author),
         image: String(saved.image),
+        seo: form.seo,
         content: form.content,
         updatedAt: String(saved.updatedAt ?? new Date().toISOString()),
       }
@@ -249,12 +298,27 @@ export function BlogsWorkspace({
       ) : viewMode === 'grid' ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((doc) => (
-            <Card key={doc.id} className="overflow-hidden flex flex-col justify-between">
+            <Card
+              key={doc.id}
+              draggable
+              onDragStart={() => setDragId(doc.id)}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={() => void handleDropReorder(doc.id)}
+              className={`overflow-hidden flex flex-col justify-between transition-all ${
+                dragId === doc.id ? 'opacity-60 ring-2 ring-[#FF6A13]' : ''
+              }`}
+            >
               <div>
                 <div className="relative aspect-video w-full bg-zinc-100 overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={doc.image} alt={doc.title} className="h-full w-full object-cover" />
                   <Badge className="absolute left-3 top-3">{doc.category}</Badge>
+                  <span
+                    className="absolute right-3 top-3 inline-flex h-7 w-7 items-center justify-center rounded-md bg-white/90 text-zinc-600 shadow-sm cursor-grab active:cursor-grabbing"
+                    title="Drag to reorder"
+                  >
+                    <GripVertical className="h-4 w-4" />
+                  </span>
                 </div>
                 <CardHeader className="pb-2">
                   <CardTitle className="line-clamp-2 text-base leading-snug">{doc.title}</CardTitle>
@@ -339,6 +403,27 @@ export function BlogsWorkspace({
           <form onSubmit={handleSave} className="grid gap-6 lg:grid-cols-12">
             {/* Left Metadata */}
             <div className="space-y-4 lg:col-span-5">
+              <div className="space-y-1.5">
+                <Label>Article Template</Label>
+                <div className="grid grid-cols-3 gap-2">
+                  {BLOG_TEMPLATES.map((tpl) => (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() => setForm((prev) => ({ ...prev, template: tpl.id }))}
+                      className={`rounded-lg border p-2 text-left text-xs transition-all cursor-pointer ${
+                        form.template === tpl.id
+                          ? 'border-[#FF6A13] bg-orange-50/60 ring-1 ring-[#FF6A13]/30'
+                          : 'border-zinc-200 hover:border-zinc-300'
+                      }`}
+                    >
+                      <p className="font-semibold text-zinc-950">{tpl.id}. {tpl.name}</p>
+                      <p className="text-[10px] text-zinc-500">{tpl.desc}</p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div className="space-y-1.5">
                 <Label htmlFor="blog-title">Title</Label>
                 <Input
@@ -537,6 +622,43 @@ export function BlogsWorkspace({
                     )}
                   </div>
                 ))}
+              </div>
+
+              <div className="space-y-4 rounded-xl border border-zinc-200 p-4">
+                <div>
+                  <Label className="text-sm font-semibold">SEO & Social Sharing</Label>
+                  <p className="text-xs text-zinc-500">
+                    Optional overrides for this post&apos;s meta title, description, and OpenGraph image.
+                  </p>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label>SEO Title</Label>
+                    <Input
+                      placeholder="Optional custom meta title"
+                      value={form.seo.title}
+                      onChange={(e) => setForm((p) => ({ ...p, seo: { ...p.seo, title: e.target.value } }))}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>SEO Description</Label>
+                    <Input
+                      placeholder="Optional custom meta description"
+                      value={form.seo.description}
+                      onChange={(e) =>
+                        setForm((p) => ({ ...p, seo: { ...p.seo, description: e.target.value } }))
+                      }
+                    />
+                  </div>
+                </div>
+                <MediaPickerField
+                  label="Social Share Image (OG)"
+                  accept="image"
+                  value={form.seo.socialImage}
+                  onChange={(socialImage) =>
+                    setForm((p) => ({ ...p, seo: { ...p.seo, socialImage } }))
+                  }
+                />
               </div>
 
               <div className="flex justify-end gap-2 border-t border-zinc-200 pt-4">

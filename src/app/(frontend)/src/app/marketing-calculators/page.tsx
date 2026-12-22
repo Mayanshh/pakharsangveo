@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useSiteContent } from "@/components/providers/SiteContentProvider";
 
 type Calculator = "budget" | "unit-economics";
 
@@ -63,6 +64,8 @@ function ResultCard({ label, value, note }: { label: string; value: string; note
 }
 
 export default function MarketingCalculatorsPage() {
+  const site = useSiteContent();
+  const calcCopy = site?.pageCopy?.marketingCalculators;
   const [calculator, setCalculator] = useState<Calculator>("budget");
   const [monthlySpend, setMonthlySpend] = useState(150000);
   const [averageOrderValue, setAverageOrderValue] = useState(2500);
@@ -80,13 +83,16 @@ export default function MarketingCalculatorsPage() {
         <Link href="/learn-performance-marketing" className="mb-7 inline-flex text-xs font-mono uppercase tracking-[0.2em] text-neutral-500 transition-colors hover:text-neutral-950">
           ← Learn performance marketing
         </Link>
-        <p className="mb-5 text-xs font-mono uppercase tracking-[0.24em] text-neutral-500">Useful tools · Free to use</p>
+        <p className="mb-5 text-xs font-mono uppercase tracking-[0.24em] text-neutral-500">
+          {calcCopy?.eyebrow || "Useful tools · Free to use"}
+        </p>
         <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
           <h1 className="text-5xl font-semibold leading-[0.96] tracking-[-0.05em] text-(--primary-clr) sm:text-7xl lg:col-span-8 lg:text-[6.25rem]">
-            Marketing calculators
+            {calcCopy?.heading || "Marketing calculators"}
           </h1>
           <p className="max-w-xl leading-relaxed text-neutral-600 lg:col-span-4">
-            A quick way to put your budget and unit economics in context. Use the numbers as a starting point, then factor in your business’s real costs.
+            {calcCopy?.description ||
+              "A quick way to put your budget and unit economics in context. Use the numbers as a starting point, then factor in your business’s real costs."}
           </p>
         </div>
       </section>

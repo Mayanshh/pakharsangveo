@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { CASE_STUDIES, type CaseStudy } from "@/data/CaseStudies";
+import { CASE_STUDIES, resolveRelatedServiceSlug, type CaseStudy } from "@/data/CaseStudies";
 import { useSiteContent } from "@/components/providers/SiteContentProvider";
 
 interface TemplateProps {
@@ -15,6 +15,7 @@ export default function TemplateOneEditorial({ caseStudy, caseStudies }: Templat
   const details = useSiteContent()?.pageCopy?.details;
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
+  const relatedService = resolveRelatedServiceSlug(caseStudy);
   const otherCaseStudies = (caseStudies ?? CASE_STUDIES).filter(
     (item) => item.slug !== caseStudy.slug
   ).slice(0, 3);
@@ -130,7 +131,22 @@ export default function TemplateOneEditorial({ caseStudy, caseStudies }: Templat
                   {caseStudy.client}
                 </span>
               </div>
+              <div>
+                <span className="block text-xs uppercase tracking-wider text-neutral-400">
+                  Category
+                </span>
+                <span className="font-medium text-neutral-900">
+                  {caseStudy.category}
+                </span>
+              </div>
             </div>
+            <Link
+              href={`/services/${relatedService.slug}`}
+              className="mt-2 inline-flex w-fit items-center gap-2 rounded-full bg-neutral-950 px-5 py-3 text-xs font-semibold uppercase tracking-widest text-lime-300 transition-colors hover:bg-neutral-800"
+            >
+              <span>Explore {relatedService.label} Service</span>
+              <span aria-hidden="true">→</span>
+            </Link>
           </div>
 
           <div className="lg:col-span-7 flex flex-col gap-6 text-lg sm:text-xl text-neutral-700 leading-relaxed font-normal">

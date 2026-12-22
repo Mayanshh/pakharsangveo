@@ -1,7 +1,8 @@
 'use client'
 
 import React, { useState } from 'react'
-import { ArrowDown, ArrowUp, Globe, Plus, Save, Trash2 } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { ArrowDown, ArrowUp, ExternalLink, Globe, Plus, RotateCcw, Save, Trash2, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { saveGlobalDoc } from '../_lib/api'
 import { MediaPickerField } from '../_components/MediaPickerField'
@@ -16,13 +17,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../_components/ui/tabs
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../_components/ui/select'
 
 const SECTION_LABELS: Record<string, { label: string; desc: string }> = {
-  hero: { label: 'Main Hero', desc: 'Headline with inline videos, stats & contact' },
-  portraitHero: { label: 'Portrait Hero & Client Logos', desc: 'Full-screen portrait + logo marquee' },
+  hero: { label: 'Editorial Hero (Main Hero)', desc: 'Headline with inline videos, floating stats & contact' },
+  portraitHero: { label: 'Portrait Hero', desc: 'Full-screen portrait hero section' },
+  clientLogosMarquee: { label: 'Client Logos Marquee', desc: 'Scrolling client & partner logo strip' },
   floatingVideo: { label: 'Floating Video Player', desc: 'Picture-in-picture story video' },
   about: { label: 'About & Selected Work', desc: 'Highlighted intro + 4 case studies + quotes' },
   learning: { label: 'Learn Performance Marketing', desc: 'Dark banner linking to the learning hub' },
   services: { label: 'Services List', desc: 'Interactive expandable service rows' },
-  marquee: { label: 'Moving Text & Floating Media', desc: 'Giant scrolling marquee + floating pills/videos' },
+  marquee: { label: 'Moving Text & Floating Media', desc: 'Giant dual scrolling marquee + floating pills/videos' },
   updates: { label: 'Latest Updates', desc: 'Month in a Nutshell horizontal carousel' },
   results: { label: 'Results Showcase', desc: 'Triple phone mockup case study highlight' },
   faqs: { label: 'Frequently Asked Questions', desc: 'Expandable FAQ accordion' },
@@ -32,6 +34,26 @@ const DEFAULT_SECTIONS = Object.keys(SECTION_LABELS).map((section) => ({
   section,
   enabled: true,
 }))
+
+function mergeHomepageSections(
+  existing: Array<{ section: string; enabled?: boolean }> | undefined,
+): Array<{ section: string; enabled?: boolean }> {
+  if (!Array.isArray(existing) || existing.length === 0) return DEFAULT_SECTIONS
+  const result = [...existing]
+  const present = new Set(result.map((s) => s.section))
+  DEFAULT_SECTIONS.forEach((def, idx) => {
+    if (present.has(def.section)) return
+    const prevKey = idx > 0 ? DEFAULT_SECTIONS[idx - 1].section : null
+    const prevIdx = prevKey ? result.findIndex((s) => s.section === prevKey) : -1
+    if (prevIdx !== -1) {
+      result.splice(prevIdx + 1, 0, { ...def })
+    } else {
+      result.unshift({ ...def })
+    }
+    present.add(def.section)
+  })
+  return result
+}
 
 const DEFAULT_FLOATING_MEDIA = [
   { item: 'float-1', enabled: true, text: '', videoUrl: '/videos/p.mp4' },
@@ -57,23 +79,26 @@ const SEO_PAGE_OPTIONS = [
   { label: 'Free resource detail', value: 'freeResourceDetail' },
   { label: 'Testimonials', value: 'testimonials' },
   { label: 'Industry updates', value: 'updates' },
+  { label: 'Updates quarter', value: 'updatesQuarter' },
+  { label: 'Updates month', value: 'updatesMonth' },
+  { label: 'Marketing calculators', value: 'marketingCalculators' },
 ]
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type SiteSettingsData = Record<string, any>
 
 export function SiteSettingsWorkspace({ initialSettings }: { initialSettings: SiteSettingsData }) {
-  const [settings, setSettings] = useState<SiteSettingsData>(() => ({
+  const router = useRouter()
+  const buildInitialState = (): SiteSettingsData => ({
     ...initialSettings,
-    homepageSections:
-      Array.isArray(initialSettings.homepageSections) && initialSettings.homepageSections.length > 0
-        ? initialSettings.homepageSections
-        : DEFAULT_SECTIONS,
+    homepageSections: mergeHomepageSections(
+      initialSettings.homepageSections as Array<{ section: string; enabled?: boolean }> | undefined,
+    ),
     floatingMedia:
       Array.isArray(initialSettings.floatingMedia) && initialSettings.floatingMedia.length > 0
         ? initialSettings.floatingMedia
         : DEFAULT_FLOATING_MEDIA,
-    navigation: initialSettings.navigation ?? { items: [], contactLabel: 'Book a call', contactHref: '/#contact' },
+    navigation: initialSettings.navigation ?? { items: [], contactLabel: 'Book a session', contactHref: '/#contact' },
     homepageHero: initialSettings.homepageHero ?? {},
     portraitHero: initialSettings.portraitHero ?? { clientLogos: [] },
     about: initialSettings.about ?? { introSegments: [] },
@@ -83,7 +108,12 @@ export function SiteSettingsWorkspace({ initialSettings }: { initialSettings: Si
     faqSection: initialSettings.faqSection ?? {},
     footer: initialSettings.footer ?? { serviceLinks: [], columns: [] },
     seo: initialSettings.seo ?? { pages: [] },
-  }))
+  })
+  const [savedSnapshot, setSavedSnapshot] = useState<SiteSettingsData>(buildInitialState)
+  const [settings, setSettings] = useState<SiteSettingsData>(buildInitialState)
+  const [sectionsUndoStack, setSectionsUndoStack] = useState<
+    Array<Array<{ section: string; enabled?: boolean }>>
+  >([])
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
 
@@ -104,15 +134,41 @@ export function SiteSettingsWorkspace({ initialSettings }: { initialSettings: Si
     const list = [...(settings.homepageSections ?? [])]
     const target = idx + dir
     if (target < 0 || target >= list.length) return
+    setSectionsUndoStack((prev) => [...prev.slice(-19), list])
     ;[list[idx], list[target]] = [list[target], list[idx]]
     updateRoot({ homepageSections: list })
+  }
+
+  const handleUndoSections = () => {
+    if (sectionsUndoStack.length === 0) return
+    const previous = sectionsUndoStack[sectionsUndoStack.length - 1]
+    setSectionsUndoStack((prev) => prev.slice(0, -1))
+    updateRoot({ homepageSections: previous })
+    toast.success('Restored previous homepage layout')
+  }
+
+  const handleResetDefaultSections = () => {
+    const current = [...(settings.homepageSections ?? [])]
+    setSectionsUndoStack((prev) => [...prev.slice(-19), current])
+    updateRoot({ homepageSections: DEFAULT_SECTIONS.map((s) => ({ ...s })) })
+    toast.success('Reset homepage sections to default order & visibility')
+  }
+
+  const handleDiscard = () => {
+    setSettings(savedSnapshot)
+    setSectionsUndoStack([])
+    setDirty(false)
+    toast.info('Discarded unsaved changes')
   }
 
   const handleSave = async () => {
     setSaving(true)
     try {
-      await saveGlobalDoc('site-settings', settings)
+      const { id: _id, createdAt: _c, updatedAt: _u, globalType: _g, ...cleanPayload } = settings
+      await saveGlobalDoc('site-settings', cleanPayload)
+      setSavedSnapshot(settings)
       setDirty(false)
+      router.refresh()
       toast.success('Site Settings saved and live')
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Unable to save Site Settings')
@@ -137,6 +193,7 @@ export function SiteSettingsWorkspace({ initialSettings }: { initialSettings: Si
   }>
   const introSegments = (settings.about?.introSegments ?? []) as Array<{ text: string; highlighted?: boolean }>
   const clientLogos = (settings.portraitHero?.clientLogos ?? []) as Array<{ name: string; logoUrl?: string }>
+  const disciplinesMarquee = (settings.portraitHero?.disciplinesMarquee ?? []) as Array<{ label: string }>
   const seoPages = (settings.seo?.pages ?? []) as Array<{
     page: string
     title?: string
@@ -157,10 +214,24 @@ export function SiteSettingsWorkspace({ initialSettings }: { initialSettings: Si
               Updates apply immediately across the public website.
             </span>
           </div>
-          <Button type="button" variant="brand" size="sm" onClick={() => void handleSave()} disabled={saving}>
-            <Save className="h-4 w-4" />
-            {saving ? 'Saving…' : 'Save Site Settings'}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" size="sm" asChild>
+              <a href="/" target="_blank" rel="noopener noreferrer">
+                <ExternalLink className="h-3.5 w-3.5" />
+                View Live Site
+              </a>
+            </Button>
+            {dirty && (
+              <Button type="button" variant="ghost" size="sm" onClick={handleDiscard} disabled={saving}>
+                <RotateCcw className="h-3.5 w-3.5" />
+                Discard
+              </Button>
+            )}
+            <Button type="button" variant="brand" size="sm" onClick={() => void handleSave()} disabled={saving}>
+              <Save className="h-4 w-4" />
+              {saving ? 'Saving…' : 'Save Site Settings'}
+            </Button>
+          </div>
         </CardContent>
       </Card>
 
@@ -177,11 +248,34 @@ export function SiteSettingsWorkspace({ initialSettings }: { initialSettings: Si
         {/* TAB 1: HOMEPAGE LAYOUT */}
         <TabsContent value="layout" className="space-y-6">
           <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Homepage Sections Order & Visibility</CardTitle>
-              <CardDescription>
-                Reorder sections or toggle any section off without touching code.
-              </CardDescription>
+            <CardHeader className="flex flex-wrap flex-row items-center justify-between gap-2">
+              <div>
+                <CardTitle className="text-base">Homepage Sections Order & Visibility</CardTitle>
+                <CardDescription>
+                  Reorder sections or toggle any section off without touching code.
+                </CardDescription>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={sectionsUndoStack.length === 0}
+                  onClick={handleUndoSections}
+                >
+                  <Undo2 className="h-3.5 w-3.5" />
+                  Undo
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleResetDefaultSections}
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Reset to Default Layout
+                </Button>
+              </div>
             </CardHeader>
             <CardContent className="space-y-2.5">
               {sectionsList.map((row, idx) => {
@@ -209,6 +303,7 @@ export function SiteSettingsWorkspace({ initialSettings }: { initialSettings: Si
                         <Switch
                           checked={enabled}
                           onCheckedChange={(checked) => {
+                            setSectionsUndoStack((prev) => [...prev.slice(-19), sectionsList])
                             const next = sectionsList.map((s, i) =>
                               i === idx ? { ...s, enabled: checked } : s,
                             )
@@ -255,6 +350,14 @@ export function SiteSettingsWorkspace({ initialSettings }: { initialSettings: Si
                   <Input
                     value={settings.marqueeText ?? ''}
                     onChange={(e) => updateRoot({ marqueeText: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Secondary Sub-Marquee Text (Opposite Direction)</Label>
+                  <Input
+                    value={settings.secondaryMarqueeText ?? ''}
+                    placeholder="Performance Marketing • Brand Strategy • Web Design • CRO & Growth •"
+                    onChange={(e) => updateRoot({ secondaryMarqueeText: e.target.value })}
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -578,6 +681,60 @@ export function SiteSettingsWorkspace({ initialSettings }: { initialSettings: Si
                     </div>
                   </div>
                 ))}
+              </div>
+
+              <div className="space-y-3 border-t border-zinc-100 pt-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label>Sub-Marquee Disciplines & Brand Collections ({disciplinesMarquee.length})</Label>
+                    <p className="text-xs text-zinc-500">
+                      Runs directly below the Client Logos Marquee in the opposite direction. Leave empty for defaults.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      updateGroup('portraitHero', {
+                        disciplinesMarquee: [...disciplinesMarquee, { label: '' }],
+                      })
+                    }
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add Discipline
+                  </Button>
+                </div>
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  {disciplinesMarquee.map((item, idx) => (
+                    <div key={idx} className="flex items-center gap-2">
+                      <Input
+                        placeholder="e.g. D2C & E-Commerce"
+                        value={item.label}
+                        onChange={(e) =>
+                          updateGroup('portraitHero', {
+                            disciplinesMarquee: disciplinesMarquee.map((d, i) =>
+                              i === idx ? { label: e.target.value } : d,
+                            ),
+                          })
+                        }
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="text-red-600 shrink-0"
+                        onClick={() =>
+                          updateGroup('portraitHero', {
+                            disciplinesMarquee: disciplinesMarquee.filter((_, i) => i !== idx),
+                          })
+                        }
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -922,13 +1079,12 @@ export function SiteSettingsWorkspace({ initialSettings }: { initialSettings: Si
         <TabsContent value="copy" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Brand Discovery Call Link</CardTitle>
-              <CardDescription>Cal.com URL opened when visitors click “Book a call” in the footer.</CardDescription>
+              <CardTitle className="text-base">Brand Session Booking Link</CardTitle>
+              <CardDescription>Destination opened when visitors click “Book a session” in the footer (defaults to /one-on-one-session).</CardDescription>
             </CardHeader>
             <CardContent>
               <Input
-                type="url"
-                placeholder="https://cal.com/pakharsangave/discovery-call"
+                placeholder="/one-on-one-session"
                 value={settings.booking?.brandCallUrl ?? ''}
                 onChange={(e) => updateGroup('booking', { brandCallUrl: e.target.value })}
               />
@@ -1013,6 +1169,168 @@ export function SiteSettingsWorkspace({ initialSettings }: { initialSettings: Si
                   }
                 />
               </div>
+
+              <div className="space-y-3 rounded-xl border border-zinc-200 p-4">
+                <Label className="text-sm font-semibold">Homepage Learn Banner</Label>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Input
+                    placeholder="Eyebrow (e.g. Learn)"
+                    value={settings.pageCopy?.homepage?.learnEyebrow ?? ''}
+                    onChange={(e) =>
+                      updateGroup('pageCopy', {
+                        homepage: { ...(settings.pageCopy?.homepage ?? {}), learnEyebrow: e.target.value },
+                      })
+                    }
+                  />
+                  <Input
+                    placeholder="Heading"
+                    value={settings.pageCopy?.homepage?.learnHeading ?? ''}
+                    onChange={(e) =>
+                      updateGroup('pageCopy', {
+                        homepage: { ...(settings.pageCopy?.homepage ?? {}), learnHeading: e.target.value },
+                      })
+                    }
+                  />
+                  <Input
+                    placeholder="Button Label (e.g. Start here)"
+                    value={settings.pageCopy?.homepage?.learnButtonLabel ?? ''}
+                    onChange={(e) =>
+                      updateGroup('pageCopy', {
+                        homepage: { ...(settings.pageCopy?.homepage ?? {}), learnButtonLabel: e.target.value },
+                      })
+                    }
+                  />
+                  <Input
+                    placeholder="Button Link (/learn-performance-marketing)"
+                    value={settings.pageCopy?.homepage?.learnButtonHref ?? ''}
+                    onChange={(e) =>
+                      updateGroup('pageCopy', {
+                        homepage: { ...(settings.pageCopy?.homepage ?? {}), learnButtonHref: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-3 rounded-xl border border-zinc-200 p-4">
+                <Label className="text-sm font-semibold">Learn Performance Marketing Hub</Label>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Input
+                    placeholder="Eyebrow"
+                    value={settings.pageCopy?.learnLanding?.eyebrow ?? ''}
+                    onChange={(e) =>
+                      updateGroup('pageCopy', {
+                        learnLanding: { ...(settings.pageCopy?.learnLanding ?? {}), eyebrow: e.target.value },
+                      })
+                    }
+                  />
+                  <Input
+                    placeholder="Heading"
+                    value={settings.pageCopy?.learnLanding?.heading ?? ''}
+                    onChange={(e) =>
+                      updateGroup('pageCopy', {
+                        learnLanding: { ...(settings.pageCopy?.learnLanding ?? {}), heading: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <Textarea
+                  rows={2}
+                  placeholder="Description"
+                  value={settings.pageCopy?.learnLanding?.description ?? ''}
+                  onChange={(e) =>
+                    updateGroup('pageCopy', {
+                      learnLanding: { ...(settings.pageCopy?.learnLanding ?? {}), description: e.target.value },
+                    })
+                  }
+                />
+              </div>
+
+              <div className="space-y-3 rounded-xl border border-zinc-200 p-4">
+                <Label className="text-sm font-semibold">1:1 Sessions Page</Label>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Input
+                    placeholder="Eyebrow"
+                    value={settings.pageCopy?.oneOnOneSessions?.eyebrow ?? ''}
+                    onChange={(e) =>
+                      updateGroup('pageCopy', {
+                        oneOnOneSessions: {
+                          ...(settings.pageCopy?.oneOnOneSessions ?? {}),
+                          eyebrow: e.target.value,
+                        },
+                      })
+                    }
+                  />
+                  <Input
+                    placeholder="Heading"
+                    value={settings.pageCopy?.oneOnOneSessions?.heading ?? ''}
+                    onChange={(e) =>
+                      updateGroup('pageCopy', {
+                        oneOnOneSessions: {
+                          ...(settings.pageCopy?.oneOnOneSessions ?? {}),
+                          heading: e.target.value,
+                        },
+                      })
+                    }
+                  />
+                </div>
+                <Textarea
+                  rows={2}
+                  placeholder="Description"
+                  value={settings.pageCopy?.oneOnOneSessions?.description ?? ''}
+                  onChange={(e) =>
+                    updateGroup('pageCopy', {
+                      oneOnOneSessions: {
+                        ...(settings.pageCopy?.oneOnOneSessions ?? {}),
+                        description: e.target.value,
+                      },
+                    })
+                  }
+                />
+              </div>
+
+              <div className="space-y-3 rounded-xl border border-zinc-200 p-4">
+                <Label className="text-sm font-semibold">Marketing Calculators Page</Label>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Input
+                    placeholder="Eyebrow"
+                    value={settings.pageCopy?.marketingCalculators?.eyebrow ?? ''}
+                    onChange={(e) =>
+                      updateGroup('pageCopy', {
+                        marketingCalculators: {
+                          ...(settings.pageCopy?.marketingCalculators ?? {}),
+                          eyebrow: e.target.value,
+                        },
+                      })
+                    }
+                  />
+                  <Input
+                    placeholder="Heading"
+                    value={settings.pageCopy?.marketingCalculators?.heading ?? ''}
+                    onChange={(e) =>
+                      updateGroup('pageCopy', {
+                        marketingCalculators: {
+                          ...(settings.pageCopy?.marketingCalculators ?? {}),
+                          heading: e.target.value,
+                        },
+                      })
+                    }
+                  />
+                </div>
+                <Textarea
+                  rows={2}
+                  placeholder="Description"
+                  value={settings.pageCopy?.marketingCalculators?.description ?? ''}
+                  onChange={(e) =>
+                    updateGroup('pageCopy', {
+                      marketingCalculators: {
+                        ...(settings.pageCopy?.marketingCalculators ?? {}),
+                        description: e.target.value,
+                      },
+                    })
+                  }
+                />
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -1072,24 +1390,48 @@ export function SiteSettingsWorkspace({ initialSettings }: { initialSettings: Si
           </div>
 
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
+            <CardHeader className="flex flex-wrap flex-row items-center justify-between gap-2">
               <div>
                 <CardTitle className="text-base">Page-Specific SEO Overrides</CardTitle>
-                <CardDescription>Override metadata for individual routes.</CardDescription>
+                <CardDescription>Override metadata and social share images for individual routes.</CardDescription>
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  updateGroup('seo', {
-                    pages: [...seoPages, { page: 'home', title: '', description: '', socialImage: '' }],
-                  })
-                }
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Add Page Override
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    const existingKeys = new Set(seoPages.map((p) => p.page))
+                    const missing = SEO_PAGE_OPTIONS.filter((o) => !existingKeys.has(o.value)).map((o) => ({
+                      page: o.value,
+                      title: `${o.label} | Pakharsangave`,
+                      description: `Explore ${o.label.toLowerCase()} at Pakharsangave Creative Studio.`,
+                      socialImage: '/images/portrait.jpg',
+                    }))
+                    if (missing.length === 0) {
+                      toast.info('All pages already have SEO entries')
+                      return
+                    }
+                    updateGroup('seo', { pages: [...seoPages, ...missing] })
+                    toast.success(`Added ${missing.length} missing page SEO entries`)
+                  }}
+                >
+                  Fill Missing Pages
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    updateGroup('seo', {
+                      pages: [...seoPages, { page: 'home', title: '', description: '', socialImage: '' }],
+                    })
+                  }
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Page Override
+                </Button>
+              </div>
             </CardHeader>
             <CardContent className="space-y-3">
               {seoPages.map((row, idx) => (

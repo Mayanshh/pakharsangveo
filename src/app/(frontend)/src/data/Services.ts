@@ -5,6 +5,15 @@ export interface ServiceData {
   description: string;
   subItems: string[];
   heroImage: string;
+  heroMediaType?: "image" | "video" | "youtube";
+  allowYoutubeRedirect?: boolean;
+  featured?: boolean;
+  sortOrder?: number;
+  seo?: {
+    title?: string;
+    description?: string;
+    socialImage?: string;
+  };
   accentColor: string;
   metrics: { label: string; value: string }[];
   deliverables: { title: string; description: string }[];
