@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
-import { ArrowDown, ArrowUp, CircleHelp, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, CircleHelp, GripVertical, Pencil, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { deleteCollectionDoc, saveCollectionDoc } from '../_lib/api'
 import { Button } from '../_components/ui/button'
@@ -29,6 +29,8 @@ export function FAQsWorkspace({
   openNewOnMount?: boolean
 }) {
   const [docs, setDocs] = useState<FaqDoc[]>(() => [...initialDocs].sort((a, b) => a.order - b.order))
+  const [dragId, setDragId] = useState<string | null>(null)
+  const [dragOverId, setDragOverId] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [dialogOpen, setDialogOpen] = useState(openNewOnMount)
   const [question, setQuestion] = useState('')
@@ -36,6 +38,33 @@ export function FAQsWorkspace({
   const [order, setOrder] = useState(docs.length + 1)
   const [active, setActive] = useState(true)
   const [saving, setSaving] = useState(false)
+
+  const handleDropReorder = async (targetId: string) => {
+    setDragOverId(null)
+    if (!dragId || dragId === targetId) {
+      setDragId(null)
+      return
+    }
+    const fromIdx = docs.findIndex((d) => d.id === dragId)
+    const toIdx = docs.findIndex((d) => d.id === targetId)
+    if (fromIdx === -1 || toIdx === -1) return
+
+    const reordered = [...docs]
+    const [moved] = reordered.splice(fromIdx, 1)
+    reordered.splice(toIdx, 0, moved)
+    const withOrder = reordered.map((d, i) => ({ ...d, order: i + 1 }))
+    setDocs(withOrder)
+    setDragId(null)
+
+    try {
+      await Promise.all(
+        withOrder.map((d) => saveCollectionDoc('faqs', d.id, { order: d.order })),
+      )
+      toast.success('FAQ order saved')
+    } catch {
+      toast.error('Failed to save FAQ order')
+    }
+  }
 
   const openCreate = () => {
     setEditingId(null)
@@ -157,9 +186,30 @@ export function FAQsWorkspace({
       ) : (
         <div className="space-y-3">
           {docs.map((doc, idx) => (
-            <Card key={doc.id} className={!doc.active ? 'opacity-65' : ''}>
+            <Card
+              key={doc.id}
+              draggable
+              onDragStart={() => setDragId(doc.id)}
+              onDragEnd={() => {
+                setDragId(null)
+                setDragOverId(null)
+              }}
+              onDragOver={(e) => {
+                e.preventDefault()
+                if (dragId && dragId !== doc.id) setDragOverId(doc.id)
+              }}
+              onDrop={() => void handleDropReorder(doc.id)}
+              className={`transition-all cursor-grab active:cursor-grabbing select-none ${
+                !doc.active ? 'opacity-65' : ''
+              } ${dragId === doc.id ? 'opacity-50 scale-[0.98]' : ''} ${
+                dragOverId === doc.id && dragId !== doc.id
+                  ? 'ring-2 ring-[#FF6A13] border-[#FF6A13] bg-orange-50/50 scale-[1.01] shadow-md'
+                  : ''
+              }`}
+            >
               <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-3 min-w-0">
+                  <GripVertical className="mt-1 h-4 w-4 text-zinc-400 shrink-0" />
                   <Badge variant="outline" className="mt-0.5 font-mono shrink-0">
                     #{doc.order}
                   </Badge>

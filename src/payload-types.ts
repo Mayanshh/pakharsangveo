@@ -2145,7 +2145,6 @@ export interface BookingSetting {
     emailSubjectTemplate?: string | null;
     whatsappEnabled?: boolean | null;
     adminWhatsapp?: string | null;
-    whatsappWebhookUrl?: string | null;
     whatsappTemplate?: string | null;
   };
   updatedAt?: string | null;
@@ -2714,7 +2713,6 @@ export interface BookingSettingsSelect<T extends boolean = true> {
         emailSubjectTemplate?: T;
         whatsappEnabled?: T;
         adminWhatsapp?: T;
-        whatsappWebhookUrl?: T;
         whatsappTemplate?: T;
       };
   updatedAt?: T;

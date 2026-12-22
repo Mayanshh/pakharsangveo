@@ -1631,33 +1631,18 @@ export function BookingsWorkspace({
                     }
                   />
                 </label>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <div className="space-y-1">
-                    <Label className="text-xs">Host WhatsApp Number</Label>
-                    <Input
-                      placeholder="+91 9876543210"
-                      value={settings.notifications.adminWhatsapp}
-                      onChange={(e) =>
-                        setSettings((s) => ({
-                          ...s,
-                          notifications: { ...s.notifications, adminWhatsapp: e.target.value },
-                        }))
-                      }
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">WhatsApp Webhook URL (optional)</Label>
-                    <Input
-                      placeholder="https://..."
-                      value={settings.notifications.whatsappWebhookUrl}
-                      onChange={(e) =>
-                        setSettings((s) => ({
-                          ...s,
-                          notifications: { ...s.notifications, whatsappWebhookUrl: e.target.value },
-                        }))
-                      }
-                    />
-                  </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Host WhatsApp Number</Label>
+                  <Input
+                    placeholder="+91 9876543210"
+                    value={settings.notifications.adminWhatsapp}
+                    onChange={(e) =>
+                      setSettings((s) => ({
+                        ...s,
+                        notifications: { ...s.notifications, adminWhatsapp: e.target.value },
+                      }))
+                    }
+                  />
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs">WhatsApp Message Template</Label>

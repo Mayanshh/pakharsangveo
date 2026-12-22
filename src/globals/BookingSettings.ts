@@ -160,7 +160,6 @@ export const BookingSettings: GlobalConfig = {
         },
         { name: 'whatsappEnabled', type: 'checkbox', defaultValue: true },
         { name: 'adminWhatsapp', type: 'text', defaultValue: '' },
-        { name: 'whatsappWebhookUrl', type: 'text', defaultValue: '' },
         {
           name: 'whatsappTemplate',
           type: 'textarea',

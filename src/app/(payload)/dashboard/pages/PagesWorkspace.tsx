@@ -128,6 +128,7 @@ export function PagesWorkspace({
     [...initialDocs].sort((a, b) => a.sortOrder - b.sortOrder),
   )
   const [dragId, setDragId] = useState<string | null>(null)
+  const [dragOverId, setDragOverId] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [dialogOpen, setDialogOpen] = useState(openNewOnMount)
   const [form, setForm] = useState(EMPTY_PAGE)
@@ -277,7 +278,11 @@ export function PagesWorkspace({
   }
 
   const handleDropReorder = async (targetId: string) => {
-    if (!dragId || dragId === targetId) return
+    setDragOverId(null)
+    if (!dragId || dragId === targetId) {
+      setDragId(null)
+      return
+    }
     const fromIdx = docs.findIndex((d) => d.id === dragId)
     const toIdx = docs.findIndex((d) => d.id === targetId)
     if (fromIdx === -1 || toIdx === -1) return
@@ -375,10 +380,21 @@ export function PagesWorkspace({
               key={doc.id}
               draggable
               onDragStart={() => setDragId(doc.id)}
-              onDragOver={(e) => e.preventDefault()}
+              onDragEnd={() => {
+                setDragId(null)
+                setDragOverId(null)
+              }}
+              onDragOver={(e) => {
+                e.preventDefault()
+                if (dragId && dragId !== doc.id) setDragOverId(doc.id)
+              }}
               onDrop={() => void handleDropReorder(doc.id)}
-              className={`flex flex-col justify-between transition-all ${
-                dragId === doc.id ? 'opacity-60 ring-2 ring-[#FF6A13]' : ''
+              className={`flex flex-col justify-between transition-all cursor-grab active:cursor-grabbing select-none ${
+                dragId === doc.id ? 'opacity-50 scale-[0.98]' : ''
+              } ${
+                dragOverId === doc.id && dragId !== doc.id
+                  ? 'ring-2 ring-[#FF6A13] border-[#FF6A13] bg-orange-50/50 scale-[1.01] shadow-md'
+                  : ''
               }`}
             >
               <CardHeader className="pb-3">

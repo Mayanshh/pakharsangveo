@@ -297,7 +297,6 @@ export async function dispatchBookingNotifications(
     const message = buildWhatsAppMessage(booking, settings, eventType)
     const waToken = process.env.WHATSAPP_TOKEN
     const waPhoneId = process.env.WHATSAPP_PHONE_ID
-    const waWebhook = settings.notifications.whatsappWebhookUrl || process.env.WHATSAPP_WEBHOOK_URL
     const normalizedPhone = booking.customerPhone.replace(/[^\d]/g, '')
 
     if (waToken && waPhoneId && normalizedPhone) {
@@ -331,40 +330,13 @@ export async function dispatchBookingNotifications(
           detail: err instanceof Error ? err.message : 'WhatsApp Cloud API request failed',
         })
       }
-    } else if (waWebhook) {
-      try {
-        const res = await fetch(waWebhook, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            to: booking.customerPhone,
-            adminWhatsapp: settings.notifications.adminWhatsapp,
-            message,
-            eventType,
-            booking,
-          }),
-        })
-        logs.push({
-          channel: 'whatsapp',
-          status: res.ok ? 'sent' : 'failed',
-          sentAt: nowIso,
-          detail: res.ok ? 'WhatsApp dispatched via webhook' : `Webhook returned HTTP ${res.status}`,
-        })
-      } catch (err) {
-        logs.push({
-          channel: 'whatsapp',
-          status: 'failed',
-          sentAt: nowIso,
-          detail: err instanceof Error ? err.message : 'WhatsApp webhook failed',
-        })
-      }
     } else {
       console.info(`[Booking WhatsApp] (${eventType}) -> ${booking.customerPhone} | ${message}`)
       logs.push({
         channel: 'whatsapp',
         status: 'queued',
         sentAt: nowIso,
-        detail: `Logged locally (set WHATSAPP_TOKEN + WHATSAPP_PHONE_ID or whatsappWebhookUrl for auto-send)`,
+        detail: `Logged locally (set WHATSAPP_TOKEN + WHATSAPP_PHONE_ID for auto-send)`,
       })
     }
   }

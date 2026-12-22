@@ -94,7 +94,6 @@ export interface NormalizedBookingSettings {
     emailSubjectTemplate: string
     whatsappEnabled: boolean
     adminWhatsapp: string
-    whatsappWebhookUrl: string
     whatsappTemplate: string
   }
 }
@@ -165,7 +164,6 @@ export const DEFAULT_BOOKING_SETTINGS: NormalizedBookingSettings = {
     emailSubjectTemplate: 'Confirmed: {{sessionTitle}} on {{date}} at {{time}}',
     whatsappEnabled: true,
     adminWhatsapp: '',
-    whatsappWebhookUrl: '',
     whatsappTemplate:
       'Hi {{name}}, your {{sessionTitle}} ({{duration}} min) with Pakharsangve is confirmed for {{date}} at {{time}} ({{timezone}}). Ref: {{ref}}. Meeting link: {{meetingLink}}',
   },
@@ -277,7 +275,6 @@ export function normalizeBookingSettings(raw: any): NormalizedBookingSettings {
       emailSubjectTemplate: rawNotif.emailSubjectTemplate || d.notifications.emailSubjectTemplate,
       whatsappEnabled: rawNotif.whatsappEnabled !== false,
       adminWhatsapp: rawNotif.adminWhatsapp ?? '',
-      whatsappWebhookUrl: rawNotif.whatsappWebhookUrl ?? '',
       whatsappTemplate: rawNotif.whatsappTemplate || d.notifications.whatsappTemplate,
     },
   }
